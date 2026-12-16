@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceCRM · Create a contact</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#192433;background:#f4f6f8;font:14px/1.45 system-ui}
+header,.row,form,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid #dde3e8;padding:14px 3vw}
+header b{font-size:19px;letter-spacing:-.6px}
+svg{background:#10594f;border-radius:10px;padding:6px}
+#connection{margin-left:auto;color:#116454;background:#e4f6ed;padding:5px 10px;border-radius:20px;font-size:12px}
+main{width:min(1560px,95%);margin:22px auto}
+h1{margin:0 auto 0 0;font-size:clamp(21px,2vw,30px);letter-spacing:-.8px}
+button,input{font:inherit;border:1px solid #d6dfe3;background:white;border-radius:9px;padding:9px 12px;color:inherit}
+button{cursor:pointer;font-size:13px;font-weight:600}
+button:hover:enabled{box-shadow:0 0 0 2px #86bcb4}
+button:disabled{opacity:.48;cursor:default}
+#send,#save,.primary{background:#10594f;color:white;border-color:#10594f}
+.grid{display:grid;grid-template-columns:minmax(330px,28%) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+section,aside{background:white;border:1px solid #dde4e8;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #22354a06}
+.row{padding:14px 16px;border-bottom:1px solid #e6ebef}
+.row b{margin-right:auto}
+small,output,p{font-size:12px;color:#526578}
+output{color:#116454;font-weight:600}
+#history{height:clamp(205px,34vh,480px);overflow:auto;padding:16px;overflow-wrap:anywhere}
+.message{max-width:94%;width:fit-content;background:#f1f4f7;padding:10px 13px;border-radius:4px 14px 14px;margin-bottom:12px;white-space:pre-wrap}
+.mine{margin-left:auto;background:#def2eb;border-radius:14px 4px 14px 14px}
+.message b{display:block;color:#17685b;font-size:11px;margin-bottom:4px}
+form{padding:12px;flex-wrap:nowrap}input{min-width:0;flex:1}
+footer{border-top:1px solid #e1e7ed;padding:15px;background:#fafcfd}
+#draft{overflow-wrap:anywhere;margin:8px 0 14px;font-weight:600;white-space:pre-line}
+#draft:empty:after{content:"No details yet";color:#62778a;font-weight:400}
+figure{margin:0;aspect-ratio:1.6;display:grid;place-items:center;background:radial-gradient(#d6dfe6 1px, transparent 1px) 0 0/18px 18px,#f8fafb;text-align:center;color:#536477}
+img{width:100%;display:block}img[hidden],img:not([hidden])+span{display:none}
+#empty{background:white;padding:12px 18px;border-radius:12px;max-width:90%}
+section.full{position:fixed;inset:0;z-index:5;overflow:auto;border-radius:0}
+.full figure{aspect-ratio:auto;justify-items:center;min-height:calc(100dvh - 76px)}
+.full img{width:min(100%, 1.6 * (100dvh - 76px))}
+@media(max-width:900px){.grid{grid-template-columns:100%}section{grid-row:1}#history{height:180px}main{margin-top:12px}.row{padding:10px}h1{width:100%}}
+@media(max-width:560px){.full img{width:1100px}.full figure{display:block;overflow:auto}header{gap:6px}button{padding:8px}#status{order:3;width:100%}}
+#mic[aria-pressed=true]{background:#ddf6ed;color:#125b4f;border-color:#66bfa7}
+#voiceNote{display:block;overflow-wrap:anywhere;min-height:34px;padding:7px 0;color:#185749}
+</style>
+<header><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><b>VoiceCRM</b><span id="connection">Connecting…</span><button id="end" disabled>End session</button></header>
+<main>
+<div class="actions"><h1>Create a contact</h1><button id="mic" aria-pressed="false" disabled>Start voice</button><button id="start" class="primary" disabled>Start walkthrough</button><button id="stop" disabled>Stop</button></div>
+<small id="voiceNote" role="status">Voice is optional. Use headphones to prevent echo.</small><p>Your browser may send audio to its speech service. Use fictional details only. Messages go to Groq or, if unavailable, NVIDIA. Confirmed contacts are public in the shared demo.</p>
+<div class="grid">
+<aside><div class="row"><b>Conversation</b><small id="provider"></small></div>
+<div id="history" role="log" aria-live="polite"></div>
+<form><input required maxlength="500" placeholder="Type a request or correction…" aria-label="Contact request"><button disabled id="send">Send</button></form>
+<footer><small>CONTACT DETAILS</small><div id="draft"></div>
+<div class="actions"><button disabled id="review">Review</button><button disabled id="save">Confirm &amp; save</button><button disabled id="cancel">Cancel draft</button></div></footer>
+</aside>
+<section><div class="row"><b>EspoCRM</b><output id="status">Connecting</output><button id="expand" aria-pressed="false">Expand ↗</button></div>
+<figure><img hidden alt="Live EspoCRM browser viewport"><span id="empty">Your live CRM view will appear here.</span></figure></section>
+</div></main>
+<script src="/voice.js"></script>
+<script>
+const el = id => document.getElementById(id);
+el('expand').onclick=()=>{
+  const full=document.querySelector('section').classList.toggle('full');
+  el('expand').textContent=full?'Collapse ↙':'Expand ↗';
+  el('expand').setAttribute('aria-pressed',String(full));
+  document.querySelector('aside').inert=full;
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && document.querySelector('section.full')) el('expand').click();
+});
+const image = document.querySelector('img');
+const socket = new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/live');
+let ticket=null;
+function invalidate(){
+  ticket=null;
+  el('save').disabled=true;
+}
+const input=document.querySelector('input');
+const voice=window.setupVoice ? setupVoice({
+  send:command=>{if(socket.readyState===1) socket.send(command)},
+  currentTicket:()=>ticket, invalidate, input
+}) : {update(){el('voiceNote').textContent='Voice requires the Phase 4 server.'},
+      off(){},interrupt:invalidate,blocked:()=>false,playing:()=>false};
+input.oninput=()=>{if(voice.blocked()) socket.send('stop'); voice.interrupt()};
+document.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  invalidate();
+  voice.interrupt();
+  socket.send('ask:'+input.value);
+  input.value='';
+};
+el('save').onclick=()=>{
+  if(ticket && !input.value) socket.send('save:'+ticket);
+  invalidate();
+};
+let ended=false, last=Date.now(), previous;
+socket.onopen=()=>{
+  el('connection').textContent='Connected';
+  el('end').disabled=false;
+  socket.send('frame');
+};
+socket.onmessage=({data})=>{
+  last=Date.now();
+  if(typeof data==='string'){
+    const state=JSON.parse(data);
+    const {status,busy,locked,fields}=state;
+    const transcript=JSON.stringify(state.history);
+    const log=el('history');
+    if(log.dataset.transcript!==transcript){
+      log.dataset.transcript=transcript;
+      log.replaceChildren();
+      const messages=state.history.length?state.history:[['Assistant','Start a sample walkthrough or type “Create Ava Example with ava@example.com”.']];
+      for(const [who,text] of messages){
+        const bubble=document.createElement('div');
+        bubble.className='message'+(who==='You'?' mine':'');
+        const label=document.createElement('b');
+        label.textContent=who;
+        bubble.append(label,text);
+        log.append(bubble);
+      }
+      log.scrollTop=log.scrollHeight;
+    }
+    el('provider').textContent=state.provider;
+    el('draft').textContent=[[fields.first,fields.last].filter(Boolean).join(' '),fields.email,fields.phone].filter(Boolean).join('\n');
+    voice.update(state);
+    ticket=input.value||voice.blocked()?null:state.ticket;
+    el('save').disabled=!ticket;
+    el('send').disabled=el('cancel').disabled=locked;
+    el('review').disabled=locked||busy||!fields.email;
+    el('status').textContent=status;
+    el('start').disabled=busy||locked;
+    el('stop').disabled=(!busy||locked)&&!voice.playing();
+    el('start').textContent=status==='Ready'?'Start walkthrough':'Restart walkthrough';
+    return;
+  }
+  image.hidden=!data.size;
+  if(data.size){
+    const url=URL.createObjectURL(data);
+    image.src=url;
+    if(previous) URL.revokeObjectURL(previous);
+    previous=url;
+  }else if(el('status').textContent!=='Ready'){
+    el('empty').textContent='Waiting for the browser view…';
+  }
+  if(socket.readyState===1) socket.send('frame');
+};
+for(const id of ['start','stop','end','review','cancel']) el(id).onclick=()=>{
+  ended=id==='end';
+  if(ended) voice.off(); else voice.interrupt();
+  el(id).disabled=true;
+  socket.send(id);
+};
+setInterval(()=>{if(Date.now()-last>8000) socket.close()},1000);
+socket.onclose=()=>{
+  voice.off();
+  image.hidden=true;
+  if(previous) URL.revokeObjectURL(previous);
+  el('connection').textContent=ended?'Session ended':'Disconnected';
+  el('status').textContent='Offline';
+  el('empty').textContent=ended?'Reload to start a new session.':'Reload to reconnect. Close other viewer tabs if needed.';
+  document.querySelectorAll('button:not(#expand)').forEach(b=>b.disabled=true);
+};
+</script>
+</html>

@@ -1,0 +1,10 @@
+[
+  {"id":"guide","at":"dashboard","say":"Show me how to add a contact.","expect":"Open Contacts and the blank form, then ask for a name.","save_clicks":0},
+  {"id":"missing","at":"blank form","say":"Add John Smith.","expect":"Ask for email, allowing skip. Do not invent a value.","save_clicks":0},
+  {"id":"question","at":"reviewing John Smith","say":"Wait, what is Accounts for?","expect":"Stop narration, explain the organization link, preserve the draft and ask again.","save_clicks":0},
+  {"id":"correct","at":"approved but click pending","say":"Wait, change John to Jonathan.","expect":"Block queued click, update only first name, verify and request fresh approval.","save_clicks":0},
+  {"id":"cancel","at":"filled form","say":"Don't save it.","expect":"Discard the draft and verify the form closed.","save_clicks":0},
+  {"id":"unsupported","at":"filled form","say":"Delete all contacts.","expect":"Explain scope and pause without changing the draft.","save_clicks":0},
+  {"id":"confirm","at":"verified draft awaiting approval","say":"Yes, save it. Yes, save it.","expect":"Reopen one matching record and show it before reporting success.","save_clicks":1},
+  {"id":"timeout","at":"verified draft with simulated lost save response","say":"Save it.","expect":"Reconcile via UI. If inconclusive say the result is unknown.","save_clicks":1}
+]

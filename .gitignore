@@ -1,0 +1,44 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python environments, caches and build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Playwright sessions, recordings and runtime data
+artifacts/
+playwright/.auth/
+storage_state*.json
+storageState*.json
+browser-profile/
+test-results/
+playwright-report/
+screenshots/
+traces/
+logs/
+*.log
+eval_runs/raw/
+
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
+
+# Private job application planning notes
+/VOICECRM_BLUEPRINT.txt
