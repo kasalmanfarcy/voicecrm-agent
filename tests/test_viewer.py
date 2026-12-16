@@ -37,6 +37,9 @@ class ViewerTests(unittest.IsolatedAsyncioTestCase):
                     for viewer in (a, b):
                         await viewer.goto(url)
                         await expect(viewer.locator("#status")).to_have_text("Ready")
+                        await expect(viewer.locator("#welcome")).to_be_visible()
+                        await viewer.locator("#typeInstead").click()
+                        await expect(viewer.locator("input")).to_be_focused()
                         await viewer.locator("#start").click()
                         await expect(viewer.locator("#status")).to_contain_text("Draft verified")
                         await viewer.wait_for_function("document.querySelector('img').naturalWidth === 1280")

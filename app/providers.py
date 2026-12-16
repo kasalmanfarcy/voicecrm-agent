@@ -48,6 +48,22 @@ class Turn(BaseModel):
         return self
 
 
+def reconcile(turn, text):
+    """Keep literal fields from unambiguous commands even if a tool omits them."""
+    if turn.action != "draft":
+        return turn
+    name = r"[^\W\d_][\w'’-]*"
+    create = re.fullmatch(
+        rf"(?:create|add) (?:a contact (?:named )?)?({name}) ({name})(?: with |, | )([^\s@]+@[^\s@]+\.[^\s@]+)",
+        text.rstrip("."), re.I)
+    if create and create[1].lower() not in {"a", "the", "contact"}:
+        return Turn(action="draft", first=create[1], last=create[2], email=create[3])
+    change = re.fullmatch(rf"(?:wait,? )?change (?:the )?(first|last) name to ({name})[.]?", text, re.I)
+    if change:
+        return Turn(action="draft", **{change[1].lower(): change[2]})
+    return turn
+
+
 def groq(text, fields, history):
     prompt = """Call route once. Only support preparing one new fictional EspoCRM contact.
 draft: extract ONLY fields explicitly supplied in the latest message, including corrections or answers.
@@ -55,7 +71,7 @@ Never invent missing details. For a question about Accounts use accounts, requir
 current draft use review, how to create a contact use guide. Ambiguous corrections use clarify.
 Other operations including submitting, deleting and editing existing records are unsupported."""
     response = post("https://api.groq.com/openai/v1/chat/completions", groq_api_key(), {
-        "model": GROQ_MODEL, "messages": [{"role": "system", "content": prompt},
+        "model": GROQ_MODEL, "temperature": 0, "messages": [{"role": "system", "content": prompt},
         {"role": "user", "content": json.dumps({"draft": fields, "history": history[-6:], "latest": text})}],
         "tools": [{"type": "function", "function": {"name": "route", "description": "Classify request",
                    "parameters": Turn.model_json_schema()}}], "tool_choice": "required"})
@@ -63,6 +79,7 @@ Other operations including submitting, deleting and editing existing records are
     if call["function"]["name"] != "route":
         raise ValueError("Unknown tool")
     turn = Turn.model_validate_json(call["function"]["arguments"])
+    turn = reconcile(turn, text)
     if any(v != fields.get(k) and v.casefold() not in text.casefold()
            for k, v in turn.model_dump(exclude={"action"}).items()):
         raise ValueError("Unconfirmed details")

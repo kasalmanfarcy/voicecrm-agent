@@ -42,11 +42,54 @@ section.full{position:fixed;inset:0;z-index:5;overflow:auto;border-radius:0}
 @media(max-width:560px){.full img{width:1100px}.full figure{display:block;overflow:auto}header{gap:6px}button{padding:8px}#status{order:3;width:100%}}
 #mic[aria-pressed=true]{background:#ddf6ed;color:#125b4f;border-color:#66bfa7}
 #voiceNote{display:block;overflow-wrap:anywhere;min-height:34px;padding:7px 0;color:#185749}
+body{background:#f2f5f5;color:#152f31}
+header{padding:12px 2.5vw}
+header b,h1,h2{letter-spacing:-.04em}
+header b{font-size:21px}
+#connection:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px}
+#connection.offline,#status.error{color:#993f2d;background:#fff0eb}
+#mic{font-weight:650;background:#163d39;color:white;display:flex;align-items:center;gap:8px}
+#mic[aria-pressed=true]{color:#c8ffdc;background:#0d5247}
+#start{background:white;color:#165049;border-color:#c6d9d6}
+#voiceNote{min-height:0;flex:1}
+.hint{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hint p{margin:0;font-size:11px;max-width:65%}
+.grid{grid-template-columns:minmax(350px,29%) minmax(0,1fr);margin-top:12px}
+#history{height:clamp(230px,36vh,500px);background:linear-gradient(#fff,#fbfcfc)}
+.message{line-height:1.55;font-size:14px}
+#draft{font-size:15px}
+#status{padding:5px 9px;background:#e9f7ef;border-radius:8px}
+#status.busy:before{content:"";display:inline-block;width:9px;height:9px;border:2px solid #aaccc6;border-top-color:#165049;border-radius:50%;margin-right:6px;animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+figure{position:relative;background:#eef6f3;overflow:hidden}
+figure:has(#welcome:not([hidden])){background:radial-gradient(circle at 75% 30%,#265e56,transparent 45%),linear-gradient(140deg,#102f31,#0c4742);color:white}
+#welcome{max-width:495px;padding:24px;z-index:1}
+#welcome h2{font-size:clamp(25px,2.8vw,46px);line-height:1.1;margin:26px auto 14px;text-wrap:balance}
+#welcome p{font-size:15px;color:#d3e7df;margin:0 auto 25px;max-width:360px}
+#welcome button{border:0;background:#bcf5ce;color:#103b37;padding:12px 18px;margin:4px}
+#welcome #typeInstead{color:white;background:#ffffff12;border:1px solid #ffffff40}
+#welcome:not([hidden])~#empty{display:none}
+.wave{display:inline-flex;align-items:center;gap:4px;height:56px;vertical-align:middle}
+.wave i{display:block;width:5px;border-radius:6px;height:var(--h);background:#b1ffd6;animation:wave 1.2s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes wave{to{transform:scaleY(.35)}}
+#mic .wave{height:16px;gap:2px}
+#mic i{width:2px}
+#mic[aria-pressed=false] i{animation:none}
+#activity{display:flex;align-items:center;overflow:auto;padding:14px;gap:18px;border-top:1px solid #e2ebeb;white-space:nowrap;font-size:12px}
+#activity span{display:flex;align-items:center;gap:6px}
+#activity time{font-size:11px;color:#607171;font-variant-numeric:tabular-nums}
+#activity span:before{content:"";height:7px;width:7px;border-radius:50%;background:#419e85}
+.full #activity{display:none}
+#retry{margin:8px auto}
+button:focus-visible,input:focus-visible{outline:3px solid #5fb6a7;outline-offset:2px}
+@media(max-width:900px){.grid{grid-template-columns:100%}.hint p{max-width:none}.hint{display:block}#history{height:175px}figure{min-height:220px}#welcome{padding:14px}#welcome h2{margin:12px auto}#welcome p{margin-bottom:10px;font-size:13px}.wave{height:32px}}
+@media(max-width:560px){#welcome button{padding:10px}#welcome h2{font-size:23px}.row{gap:5px}.grid{gap:12px}.actions{gap:6px}#activity{padding:10px}.full figure{overflow:auto}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important}}
 </style>
 <header><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><b>VoiceCRM</b><span id="connection">Connecting…</span><button id="end" disabled>End session</button></header>
 <main>
 <div class="actions"><h1>Create a contact</h1><button id="mic" aria-pressed="false" disabled>Start voice</button><button id="start" class="primary" disabled>Start walkthrough</button><button id="stop" disabled>Stop</button></div>
-<small id="voiceNote" role="status">Voice is optional. Use headphones to prevent echo.</small><p>Your browser may send audio to its speech service. Use fictional details only. Messages go to Groq or, if unavailable, NVIDIA. Confirmed contacts are public in the shared demo.</p>
+<div class="hint"><small id="voiceNote" role="status">Voice is optional. Use headphones to prevent echo.</small><p>Your browser may send audio to its speech service. Use fictional details only. Messages go to Groq or, if unavailable, NVIDIA. Confirmed contacts are public in the shared demo.</p></div>
 <div class="grid">
 <aside><div class="row"><b>Conversation</b><small id="provider"></small></div>
 <div id="history" role="log" aria-live="polite"></div>
@@ -55,7 +98,13 @@ section.full{position:fixed;inset:0;z-index:5;overflow:auto;border-radius:0}
 <div class="actions"><button disabled id="review">Review</button><button disabled id="save">Confirm &amp; save</button><button disabled id="cancel">Cancel draft</button></div></footer>
 </aside>
 <section><div class="row"><b>EspoCRM</b><output id="status">Connecting</output><button id="expand" aria-pressed="false">Expand ↗</button></div>
-<figure><img hidden alt="Live EspoCRM browser viewport"><span id="empty">Your live CRM view will appear here.</span></figure></section>
+<figure><div id="welcome" hidden>
+<div class="wave" aria-hidden="true"></div>
+<h2>Let’s add your first contact</h2>
+<p>Tell me a fictional name. I’ll open EspoCRM and fill in the details as we talk. Interrupt me anytime.</p>
+<button id="talk">Start with voice</button><button id="typeInstead">Use text instead</button>
+</div><img hidden alt="Live EspoCRM browser viewport"><span id="empty">Your live CRM view will appear here.</span></figure><button hidden id="retry">Reconnect</button>
+<div id="activity" aria-label="Browser activity"><small>Waiting for your first request</small></div></section>
 </div></main>
 <script src="/voice.js"></script>
 <script>
@@ -69,6 +118,36 @@ el('expand').onclick=()=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && document.querySelector('section.full')) el('expand').click();
 });
+function waveform(container, heights){
+  heights.forEach((height,i)=>{
+    const bar=document.createElement('i');
+    bar.style.setProperty('--h',height+'%');
+    bar.style.setProperty('--d',(-i*.17)+'s');
+    container.append(bar);
+  });
+}
+waveform(document.querySelector('#welcome .wave'),[12,22,42,24,59,88,42,66,100,48,31,68,43,25,15]);
+function meter(){
+  const mic=el('mic');
+  if(mic.querySelector('.wave')) return;
+  const wave=document.createElement('span');
+  wave.className='wave';
+  wave.ariaHidden='true';
+  waveform(wave,[36,82,100,60,35]);
+  mic.prepend(wave);
+}
+new MutationObserver(meter).observe(el('mic'),{childList:true});
+meter();
+let joined=false;
+function enter(){
+  joined=true;
+  el('welcome').hidden=true;
+  el('empty').textContent='Waiting for contact details…';
+}
+el('talk').onclick=()=>el('mic').click();
+el('typeInstead').onclick=()=>{enter();input.focus()};
+el('mic').addEventListener('click',enter);
+el('retry').onclick=()=>location.reload();
 const image = document.querySelector('img');
 const socket = new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/live');
 let ticket=null;
@@ -124,10 +203,28 @@ socket.onmessage=({data})=>{
     el('provider').textContent=state.provider;
     el('draft').textContent=[[fields.first,fields.last].filter(Boolean).join(' '),fields.email,fields.phone].filter(Boolean).join('\n');
     voice.update(state);
+    el('talk').disabled=el('mic').disabled;
+    el('welcome').hidden=joined||busy||locked||status!=='Ready'||state.history.length>0;
+    el('status').classList.toggle('busy',busy);
+    el('status').classList.toggle('error',/unavailable|unverified|Retry/.test(status));
+    const timeline=el('activity');
+    if(state.events?.length && timeline.dataset.key!==JSON.stringify(state.events)){
+      timeline.dataset.key=JSON.stringify(state.events);
+      timeline.replaceChildren();
+      for(const event of state.events){
+        const item=document.createElement('span'), time=document.createElement('time');
+        time.textContent=new Date(event.time).toLocaleTimeString([], {hour12:false});
+        item.append(time,event.label);
+        timeline.append(item);
+      }
+      timeline.scrollLeft=timeline.scrollWidth;
+    }
+    if(!joined && busy) enter();
+    if(image.hidden) el('empty').textContent=busy?status+'…':status==='Ready'?'Waiting for your request.':status;
     ticket=input.value||voice.blocked()?null:state.ticket;
     el('save').disabled=!ticket;
     el('send').disabled=el('cancel').disabled=locked;
-    el('review').disabled=locked||busy||!fields.email;
+    el('review').disabled=locked||busy||!(fields.first&&fields.last&&'email' in fields);
     el('status').textContent=status;
     el('start').disabled=busy||locked;
     el('stop').disabled=(!busy||locked)&&!voice.playing();
@@ -140,8 +237,7 @@ socket.onmessage=({data})=>{
     image.src=url;
     if(previous) URL.revokeObjectURL(previous);
     previous=url;
-  }else if(el('status').textContent!=='Ready'){
-    el('empty').textContent='Waiting for the browser view…';
+
   }
   if(socket.readyState===1) socket.send('frame');
 };
@@ -157,9 +253,14 @@ socket.onclose=()=>{
   image.hidden=true;
   if(previous) URL.revokeObjectURL(previous);
   el('connection').textContent=ended?'Session ended':'Disconnected';
+  el('welcome').hidden=true;
+  el('connection').classList.add('offline');
   el('status').textContent='Offline';
   el('empty').textContent=ended?'Reload to start a new session.':'Reload to reconnect. Close other viewer tabs if needed.';
   document.querySelectorAll('button:not(#expand)').forEach(b=>b.disabled=true);
+  el('retry').hidden=false;
+  el('retry').disabled=false;
+  el('retry').textContent=ended?'New session':'Reconnect';
 };
 </script>
 </html>

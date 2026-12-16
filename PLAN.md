@@ -15,7 +15,7 @@ The submission is a public HTTPS link that opens a working voice-guided EspoCRM 
 | 6 · Evaluation | Exercise the [conversation scenarios](evals/contact_creation.json), isolation, stream lag, permission denial, reconnects and uncertain saves. | Record results and timings, including speech onset to playback stop and CRM action to displayed frame. |
 | 7 · Docker and cloud deployment | Package the app and Chromium, configure cloud secrets and expose the public URL. | Repeat the [release checks](REQUIREMENTS.md#public-release-checks) from an external network before submission. |
 
-Phase 2 is runnable locally. Phases 3 and 4 have local typed and voice prototypes. Physical microphone testing is pending. Phases 5–7 remain planned. Phase 1 stays independently runnable with its current commands and dependencies.
+Phase 2 is runnable locally. Phases 3 and 4 have local typed and voice prototypes. Physical microphone testing is pending. Phase 5 and the local Phase 6 suite are implemented. See [test evidence](eval_runs/live.md) for remaining hosted checks. Phase 7 is planned. Phase 1 stays independently runnable with its current commands and dependencies.
 
 ## Proposed hosted design
 

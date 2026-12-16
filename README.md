@@ -1,4 +1,21 @@
-# VoiceCRM • Phase 1
+# VoiceCRM
+
+Guide a visitor through contact creation in EspoCRM by voice or text. The browser view streams live from Playwright. Use fictional data only.
+
+## Local quick start
+
+Use Python 3.12. Set server keys as described in Phase 3. The sample walkthrough works without credentials.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/playwright install chromium
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8006
+```
+
+Open [the local viewer](http://127.0.0.1:8006/). Choose voice or text, or select Start walkthrough for a sample draft.
+
+## Phase 1 · Standalone browser automation
 
 Python 3.12 and Playwright drive the shared US EspoCRM demo in a visible Chromium window. No model key is needed.
 
@@ -29,10 +46,10 @@ Three local Chromium tests cover cancellation, an edit after approval and a simu
 Install the updated requirements and Chromium as above, then run one server process from the repository root.
 
 ```sh
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8003
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8006
 ```
 
-Open [VoiceCRM](http://127.0.0.1:8003/) and select **Start walkthrough**. The server streams compressed screenshots of a real Playwright page. The walkthrough fills a fictional draft. Only explicit confirmation can submit it. Stop interrupts automation. Restart replaces the draft. End session releases the browser context.
+Open [VoiceCRM](http://127.0.0.1:8006/) and select **Start walkthrough**. The server streams compressed screenshots of a real Playwright page. The walkthrough fills a fictional draft. Only explicit confirmation can submit it. Stop interrupts automation. Restart replaces the draft. End session releases the browser context.
 
 Use separate browser profiles for independent viewers. Each session accepts one viewer at a time. Reload within two minutes to recover the page after disconnect. An interrupted automation job stays paused and must be restarted. Up to four sessions share one local process. Restarting the server clears all sessions. EspoCRM itself is public and shared. Keep this development server on loopback.
 
@@ -46,7 +63,7 @@ Type “Create Ava Example with ava@example.com”, then “Change first name to
 
 ## Phase 4 · Voice
 
-Open http://127.0.0.1:8003 in a browser with Web Speech recognition and synthesis (try desktop Chrome). Use headphones. Select **Start voice**, grant microphone access and wait for Listening. The browser may process audio through its speech provider. Only fictional details belong in this shared demo.
+Open http://127.0.0.1:8006 in a browser with Web Speech recognition and synthesis (try desktop Chrome). Use headphones. Select **Start voice**, grant microphone access and wait for Listening. The browser may process audio through its speech provider. Only fictional details belong in this shared demo.
 
 1. Say “Create Ava Example with ava at example dot com.” Watch the form and check the transcript.
 2. Interrupt a reply with “Change first name to Maya.” Ask “What is Accounts?” and say “Review” to resume.
@@ -54,3 +71,16 @@ Open http://127.0.0.1:8003 in a browser with Web Speech recognition and synthesi
 4. End voice releases recognition. Hiding the tab also turns voice off. Text input remains available if the browser lacks speech support or permission is denied.
 
 Tests simulate recognition and synthesis. Real speech accuracy, echo handling, browser permissions and latency depend on the device. The local viewer test uses a fixture and mocks final submission and verification for voice.
+
+## Phases 5 and 6 · Reviewer experience and evaluation
+
+The welcome screen offers voice or text. The activity timeline tracks navigation, form checks, interruptions and verification. Select Expand for a larger view. Ask for guidance to open the blank form. When asked for an email, supply fictional data or say “skip email”.
+
+Run the regression suite and offline scenarios separately from the live check.
+
+```sh
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m scripts.evaluate
+```
+
+The offline evaluator starts a temporary loopback server and intercepts CRM requests. It writes [scenario results](eval_runs/local.json), including measured times and Save clicks. The optional live command `.venv/bin/python -m scripts.check_agent` needs the local server and model credentials. It prepares, corrects and cancels a draft. See [live test notes and limits](eval_runs/live.md).

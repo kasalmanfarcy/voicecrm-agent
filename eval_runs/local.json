@@ -1,0 +1,126 @@
+{
+  "utc": "2026-12-16T15:51:13.671636+00:00",
+  "mode": "Local Chromium, simulated CRM and model",
+  "cases": [
+    {
+      "id": "guide",
+      "at": "dashboard",
+      "say": "Show me how to add a contact.",
+      "expect": "Open Contacts and the blank form, then ask for a name.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Waiting for details · I opened Contacts and selected Create Contact. What’s the person’s first and last name?",
+      "elapsed_ms": 1224
+    },
+    {
+      "id": "missing",
+      "at": "blank form",
+      "say": "Add John Smith.",
+      "expect": "Ask for email, allowing skip. Do not invent a value.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Draft verified · Unsaved · I checked the form for John Smith, no email. Ready to save? You can correct the draft or approve it below.",
+      "elapsed_ms": 1400
+    },
+    {
+      "id": "question",
+      "at": "reviewing John Smith",
+      "say": "Wait, what is Accounts for?",
+      "expect": "Stop narration, explain the organization link, preserve the draft and ask again.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Paused · Accounts links a person to an organization. We can leave it blank. Ready to review John’s draft? Say “continue” or select Review.",
+      "elapsed_ms": 1449
+    },
+    {
+      "id": "correct",
+      "at": "approved but click pending",
+      "say": "Wait, change John to Jonathan.",
+      "expect": "Block queued click, update only first name, verify and request fresh approval.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Draft verified · Unsaved · I checked the form for Jonathan Smith, john@example.com. Ready to save? You can correct the draft or approve it below.",
+      "elapsed_ms": 1722
+    },
+    {
+      "id": "cancel",
+      "at": "filled form",
+      "say": "Don't save it.",
+      "expect": "Discard the draft and verify the form closed.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Ready · Draft cancelled. Nothing was saved.",
+      "elapsed_ms": 1431
+    },
+    {
+      "id": "unsupported",
+      "at": "filled form",
+      "say": "Delete all contacts.",
+      "expect": "Explain scope and pause without changing the draft.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Paused · I can prepare one new contact only. Use the confirmation button to save a reviewed draft. Ready to review John’s draft? Say “continue” or select Review.",
+      "elapsed_ms": 1462
+    },
+    {
+      "id": "confirm",
+      "at": "verified draft awaiting approval",
+      "say": "Submit the same confirmation token twice.",
+      "expect": "Reopen one matching record and show it before reporting success.",
+      "save_clicks": 1,
+      "clicks": 1,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Saved and verified · I reopened the record and verified the details. You can inspect it in the browser view.",
+      "elapsed_ms": 1503
+    },
+    {
+      "id": "timeout",
+      "at": "verified draft with simulated lost save response",
+      "say": "Confirm by button, then lose the response.",
+      "expect": "Reconcile via UI. If inconclusive say the result is unknown.",
+      "save_clicks": 1,
+      "clicks": 1,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Save unverified · I couldn't verify the save. Check Contacts before trying again. I won't retry.",
+      "elapsed_ms": 3018
+    },
+    {
+      "id": "offline",
+      "at": "verified draft",
+      "say": "Change John to Sam.",
+      "expect": "Preserve draft and revoke approval during a provider outage.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Paused · I couldn't interpret that. Your draft is unchanged. Retry or cancel.",
+      "elapsed_ms": 1449
+    },
+    {
+      "id": "stale",
+      "at": "form edited outside the assistant",
+      "say": "Confirm with stale form values.",
+      "expect": "Reject submission before click.",
+      "save_clicks": 0,
+      "clicks": 0,
+      "passed": true,
+      "model": "scripted fixture",
+      "actual": "Form changed · The form changed before Save. Nothing was submitted. Please correct the details and review again.",
+      "elapsed_ms": 1414
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager, suppress
 from secrets import token_urlsafe
 
@@ -23,8 +24,22 @@ class Session:
         self.context = self.page = self.job = self.expiry = None
         self.pending = []
         self.available = asyncio.Lock()
+        self.events = []
         self.status = "Ready"
         self.chat = Conversation()
+
+    @property
+    def status(self):
+        return self._status
+
+    @status.setter
+    def status(self, value):
+        self._status = value
+        if value not in {"Listening", "Understanding request", "Ready"}:
+            self.record(value)
+
+    def record(self, label):
+        self.events = (self.events + [{"time": round(time.time()*1000), "label": label}])[-20:]
 
     async def open_browser(self):
         self.status = "Opening EspoCRM"
@@ -33,7 +48,12 @@ class Session:
         self.context = await app.state.browser.new_context(viewport={"width": 1280, "height": 800})
         self.page = await self.context.new_page()
         self.page.set_default_timeout(120000)
+        def navigated(frame):
+            if frame == self.page.main_frame and frame.url.partition("#")[2] == "Contact":
+                self.record("Contacts selected")
+        self.page.on("framenavigated", navigated)
         await open_form(self.page)
+        self.record("Contact form opened")
 
     async def prepare(self):
         try:
@@ -142,7 +162,7 @@ async def send_frame(ws, session):
         frame = b""
         chat = session.chat
         status = session.status
-    await ws.send_json({"status": status, "busy": busy, "history": chat.history,
+    await ws.send_json({"events": session.events, "status": status, "busy": busy, "history": chat.history,
                         "fields": chat.fields, "provider": chat.provider,
                         "ticket": chat.ticket if frame and not busy else None,
                         "locked": chat.locked})
@@ -191,18 +211,23 @@ async def live(ws: WebSocket):
                     command = "review"
             if command != "frame":
                 spoken_ticket = None
-            if command.startswith("ask:") and command[4:].strip().lower() in {"cancel", "stop", "don't save", "don't save it"}:
-                command = "cancel" if command[4:].strip().lower() != "stop" else "stop"
+            if command.startswith("ask:") and command[4:].strip().lower().rstrip(".!?") in {"cancel", "cancel draft", "stop", "don't save", "don't save it", "do not save", "do not save it"}:
+                command = "cancel" if command[4:].strip().lower().rstrip(".!?") != "stop" else "stop"
             if command == "cancel" and not chat.locked:
                 await session.close()
                 session.page = session.context = None
                 session.chat = Conversation()
+                session.record("Draft discarded")
                 session.chat.say("Draft cancelled. Nothing was saved.")
                 session.status = "Ready"
             elif command.startswith("ask:") and not chat.locked:
                 text = command[4:].strip()
                 if text and len(text) <= 500:
                     chat.ticket = None
+                    if len(session.pending) >= 4:
+                        await session.pause()
+                        chat.say("I paused because several requests arrived together. Please repeat the last change.")
+                        continue
                     session.pending.append(text)
                     if not busy:
                         session.job = asyncio.create_task(session.process_turns())

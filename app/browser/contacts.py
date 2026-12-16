@@ -55,6 +55,10 @@ def inputs(page, phone=False):
     return fields
 
 
+class DraftChanged(RuntimeError):
+    pass
+
+
 async def check_form(page, draft):
     require_route(page.url, "Contact/create")
     values = [await field.input_value() for field in inputs(page, bool(draft.phone))]
@@ -62,7 +66,7 @@ async def check_form(page, draft):
         values[-1] = draft.phone
     actual = Contact(*values)
     if actual != draft:
-        raise RuntimeError("Draft changed. Review the form again before saving.")
+        raise DraftChanged("Draft changed. Review the form again before saving.")
 
 
 async def fill(page, draft):
@@ -91,7 +95,7 @@ async def verify(page, draft):
     require_route(record, route)
     await page.reload(wait_until="domcontentloaded")
     main = page.locator("#main")
-    for value in (f"{draft.first} {draft.last}", draft.email):
+    for value in filter(None, (f"{draft.first} {draft.last}", draft.email)):
         await expect(main.get_by_text(value, exact=True).first).to_be_visible(timeout=60000)
     if draft.phone:
         phone = main.locator('.field[data-name="phoneNumber"]')

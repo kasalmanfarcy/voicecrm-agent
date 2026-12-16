@@ -8,7 +8,7 @@ async def check():
     async with async_playwright() as driver:
         browser = await driver.chromium.launch()
         page = await browser.new_page()
-        await page.goto("http://127.0.0.1:8003/")
+        await page.goto("http://127.0.0.1:8006/")
         await page.locator("#start").click()
         try:
             await expect(page.locator("#status")).to_contain_text("Draft verified", timeout=240000)

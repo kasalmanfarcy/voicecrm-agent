@@ -1,10 +1,17 @@
 import unittest
 from unittest.mock import patch, AsyncMock, Mock
 from app.agent import Conversation
-from app.providers import Turn, interpret
+from app.providers import Turn, interpret, reconcile
 
 
 class AgentTests(unittest.IsolatedAsyncioTestCase):
+    def test_incomplete_tool_arguments(self):
+        partial = Turn(action="draft", email="ava@example.com")
+        result = reconcile(partial, "Create Ava Example with ava@example.com")
+        self.assertEqual((result.first, result.last), ("Ava", "Example"))
+        self.assertEqual(reconcile(partial, "Change first name to Maya").first, "Maya")
+        self.assertEqual(reconcile(partial, "Create a contact with ava@example.com").first, "")
+
     async def test_failover(self):
         with patch("app.providers.groq", side_effect=TimeoutError), patch("app.providers.decide", return_value={
             "answers":{"draft":{"probabilities":{"yes":.9,"no":.1}}}}):
