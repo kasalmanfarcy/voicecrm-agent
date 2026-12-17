@@ -141,3 +141,9 @@ Use the Fields and voice examples menu under the draft. Try these commands one a
 - “Set teams to Sales and Marketing.” Use “Add team Sales” to extend the draft list. Setting a list replaces it.
 
 Linked names must match existing records. The shared demo changes over time. If a match fails, repeat the field with the full name. Check the entire draft, including any assignment, before confirming. The app reads the form back before approval and reopens edit mode to verify requested extra fields after a write. No live write with extended fields has been performed. Browser tests use simulated speech and an isolated CRM fixture. The live form check used blocked writes. Arbitrary speech recognition errors, pagination and alternative locales remain limitations.
+
+## Vercel deployment check
+
+The repository selects the container runtime in `vercel.json` so the Dockerfile installs Chromium and its libraries. Deploy from the repository root. Set `PUBLIC_ORIGIN` to the exact production HTTPS origin and configure the two provider keys in Vercel's production environment. Leave install, build and output overrides unset.
+
+After deployment verify `/healthz` returns HTTP 200 with `ready` true, then open the production domain and check that the viewer connects to `/live`. Preview domains will fail host validation when the production origin is configured. Test reconnects and a full draft before sharing. Browser state is local to one process and cannot follow a connection to a different instance.

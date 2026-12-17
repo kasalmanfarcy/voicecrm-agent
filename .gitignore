@@ -42,3 +42,6 @@ eval_runs/raw/
 
 # Private job application planning notes
 /VOICECRM_BLUEPRINT.txt
+
+# Vercel local project settings
+.vercel/
