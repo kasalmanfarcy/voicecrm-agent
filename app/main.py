@@ -191,6 +191,17 @@ async def health():
     return JSONResponse({"ready":ready}, status_code=200 if ready else 503)
 
 
+@app.get("/technical-notes.pdf")
+async def technical_notes():
+    return FileResponse(
+        ROOT / "frontend/technical-notes.pdf",
+        media_type="application/pdf",
+        filename="VoiceCRM-Technical-Notes.pdf",
+        content_disposition_type="inline",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
 @app.get("/voice.js")
 async def voice_script():
     return FileResponse(ROOT / "frontend/voice.js", media_type="text/javascript")
