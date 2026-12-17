@@ -19,3 +19,18 @@ def nvidia_api_key():
     if not key:
         raise RuntimeError("NVIDIA key missing")
     return key
+
+
+def public_origin(value):
+    """Allow one explicit HTTPS origin for a TLS-terminating proxy."""
+    import re
+    from urllib.parse import urlsplit
+    origin = value.strip().rstrip("/").lower()
+    if origin:
+        parsed = urlsplit(origin)
+        if not re.fullmatch(r"https://[a-z0-9.-]+(?::[0-9]{1,5})?", origin) or not parsed.hostname or parsed.port == 0:
+            raise ValueError("PUBLIC_ORIGIN must be an HTTPS origin without a path")
+    return origin
+
+
+PUBLIC_ORIGIN = public_origin(_env.get("PUBLIC_ORIGIN") or "")

@@ -1,0 +1,36 @@
+<main id="main"></main>
+<script>
+const box=document.querySelector('main');
+function display(){
+  if(location.hash==='#Contact/create')return edit();
+  if(location.hash==='#Contact')return box.innerText='Contacts';
+  if(!localStorage.data)return box.innerText='Record not found';
+  const [first,last,email,phone]=JSON.parse(localStorage.data);
+  box.innerHTML='<div class="field" data-name="name">'+first+' '+last+'</div>'+
+    '<div class="field" data-name="emailAddress">'+email+'</div>'+
+    '<div class="field" data-name="phoneNumber">'+(phone||'None')+'</div>'+
+    '<button data-action="edit" onclick="edit()">Edit</button>'+
+    '<button class="dropdown-toggle dropdown-item-list-button" onclick="menu.hidden=false">More</button>'+
+    '<div class="dropdown-menu" id="menu" hidden><button onclick="modal.hidden=false">Remove</button></div>'+
+    '<div id="modal" class="modal" hidden>Remove contact?<button onclick="removeContact()">Yes</button></div>';
+}
+function edit(){
+  box.innerHTML='<input placeholder="First Name"><input placeholder="Last Name">'+
+  '<div class="field" data-name="emailAddress"><input type="email"></div>'+
+  '<div class="field" data-name="phoneNumber"><input class="phone-number"></div>'+
+  '<input data-name="birthday"><input data-name="addressCity"><textarea data-name="description"></textarea>'+
+  '<button onclick="save()">Save</button><button onclick="display()">Cancel</button>';
+  if(localStorage.data)JSON.parse(localStorage.data).forEach((v,i)=>box.querySelectorAll('input, textarea')[i].value=v);
+}
+function save(){
+  localStorage.data=JSON.stringify([...box.querySelectorAll('input, textarea')].map(e=>e.value));
+  localStorage.writes=Number(localStorage.writes||0)+1;
+  location.hash='Contact/view/demo123';display();
+}
+function removeContact(){
+  localStorage.removeItem('data');localStorage.writes=Number(localStorage.writes)+1;
+  location.hash='Contact';display();
+}
+window.onhashchange=display;
+display();
+</script>

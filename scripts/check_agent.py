@@ -7,7 +7,7 @@ async def check():
     async with async_playwright() as driver:
         browser = await driver.chromium.launch()
         page = await browser.new_page()
-        await page.goto("http://127.0.0.1:8006/")
+        await page.goto("http://127.0.0.1:8016/")
         await expect(page.locator("#welcome")).to_be_visible()
         await page.locator("#typeInstead").click()
         for text, expected in [("Create Ava Example with ava@example.com","Ava"),

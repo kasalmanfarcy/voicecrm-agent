@@ -58,7 +58,7 @@
   {
     "id": "offline",
     "at": "verified draft",
-    "say": "Change John to Sam.",
+    "say": "Please give this person a shorter nickname.",
     "expect": "Preserve draft and revoke approval during a provider outage.",
     "save_clicks": 0
   },

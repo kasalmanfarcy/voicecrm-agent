@@ -20,13 +20,15 @@ def post(url, key, body):
 
 def decide(text):
     return post("https://integrate.api.nvidia.com/v1/systemone", nvidia_api_key(), {
-        "model": "nvidia/nemotron-3.5-decision-8b", "state": text,
+        "model": "nvidia/nemotron-3.5-decision-8b", "state": "An unsaved fictional contact is being prepared. Latest user message: " + text,
         "questions": {"draft": {"type": "noul", "instructions":
-            "Is this a request to create or correct one draft contact, or an answer supplying contact details?",
-            "criteria": {"true": "Preparing a draft only", "false": "Other actions, questions or ambiguous intent"}}}})
+            "Does the message provide contact field values or request a change to draft details?",
+            "criteria": {"true": "Supplies a name, email or phone or explicitly changes a draft field.", "false": "Only asks for information, confirms a write, cancels or has unclear intent."}}}})
 
 
 from typing import Literal
+from app.phone_input import digits
+from app.contact_fields import LABELS
 import re
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -34,17 +36,35 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class Turn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     action: Literal["draft", "accounts", "required", "review", "guide", "clarify", "unsupported"]
+    question: str = Field(default="", max_length=140)
     first: str = Field(default="", max_length=50)
     last: str = Field(default="", max_length=50)
     email: str = Field(default="", max_length=150)
-    phone: str = Field(default="", max_length=30)
+    phone: str = Field(default="", max_length=36)
+
+    birthday: str = ""
+    street: str = ""
+    city: str = ""
+    state: str = ""
+    postal: str = ""
+    country: str = ""
+    description: str = ""
+    assigned: str = ""
+    accounts: tuple[str,...] = ()
+    teams: tuple[str,...] = ()
+
+    def details(self):
+        return self.model_dump(include={"first","last","email","phone",*LABELS}, exclude_defaults=True)
 
     @model_validator(mode="after")
     def validate_inputs(self):
         if self.email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", self.email):
             raise ValueError("Invalid email")
-        if self.phone and not re.fullmatch(r"\+?[\d ()-]{7,29}", self.phone):
-            raise ValueError("Invalid phone")
+        if self.phone:
+            normalized = digits(self.phone)
+            if not normalized:
+                raise ValueError("Invalid phone")
+            self.phone = normalized
         return self
 
 
@@ -67,8 +87,18 @@ def reconcile(turn, text):
 def groq(text, fields, history):
     prompt = """Call route once. Only support preparing one new fictional EspoCRM contact.
 draft: extract ONLY fields explicitly supplied in the latest message, including corrections or answers.
-Never invent missing details. For a question about Accounts use accounts, required fields use required,
-current draft use review, how to create a contact use guide. Ambiguous corrections use clarify.
+Polite requests for a specific change are draft edits, even in question form.
+For example "Could we use Maya as the first name instead?" sets only first to Maya.
+A populated draft is still unsaved. Retain existing details by omitting unchanged fields.
+Do not request optional fields as a group. Do not repeat a question already answered.
+Extract every supplied field together. Preserve literal birthday text including the year,
+street, city, state, postal code (postal), country, description, assigned user (assigned),
+and arrays of exact account and team names (accounts and teams). Use draft for setting links.
+Use verbatim spans. Never invent missing details. For a question about Accounts use accounts, required fields use required,
+current draft use review, how to create a contact use guide. For ambiguous or unfinished requests use clarify and supply one short, natural follow-up
+in question. Ask only for the missing intent or detail. Never claim an action occurred or
+request authorization. Never put greetings, hesitation words or instructions into name fields.
+For other actions omit question.
 Other operations including submitting, deleting and editing existing records are unsupported."""
     response = post("https://api.groq.com/openai/v1/chat/completions", groq_api_key(), {
         "model": GROQ_MODEL, "temperature": 0, "messages": [{"role": "system", "content": prompt},
@@ -80,9 +110,17 @@ Other operations including submitting, deleting and editing existing records are
         raise ValueError("Unknown tool")
     turn = Turn.model_validate_json(call["function"]["arguments"])
     turn = reconcile(turn, text)
-    if any(v != fields.get(k) and v.casefold() not in text.casefold()
-           for k, v in turn.model_dump(exclude={"action"}).items()):
-        raise ValueError("Unconfirmed details")
+    if turn.teams:
+        names = tuple(re.sub(r" teams?$", "", name, flags=re.I)
+                      if re.search(r"\bthe "+re.escape(name)+r"\b", text, re.I) else name
+                      for name in turn.teams)
+        turn = turn.model_copy(update={"teams":names})
+    for k,v in turn.details().items():
+        if v == fields.get(k):
+            continue
+        for value in v if isinstance(v,tuple) else (v,):
+            if not value or value.casefold() not in text.casefold():
+                raise ValueError("Unconfirmed details")
     return turn
 
 
@@ -93,7 +131,7 @@ def backup(text, fields):
     email = r"[^\s@]+@[^\s@]+\.[^\s@]+"
     if re.fullmatch(email, text):
         return Turn(action="draft", email=text)
-    if re.fullmatch(r"\+?[\d ()-]{7,29}", text):
+    if re.fullmatch(r"\+?[\d ()-]{1,35}", text):
         return Turn(action="draft", phone=text)
     match = re.fullmatch(r"change (first name|last name|email|phone) to (.+)", text, re.I)
     if match:

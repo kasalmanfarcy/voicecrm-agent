@@ -27,3 +27,7 @@ These are acceptance criteria for the future hosted release. Phase 1 covers loca
 5. Deny microphone permission, interrupt the stream and restart the service in separate tests. Verify clear recovery messages and no unintended submissions.
 6. Inspect the delivered frontend, client network traffic, image layers and logs for leaked keys. Record the tested URL, browser versions, session timeout, observed delays and results before sharing the link.
 7. Simulate a Groq outage during draft review. Verify the draft remains intact, Stop and Cancel still work and NVIDIA receives a simple correction without any automatic save. Then disable both and verify safe recovery.
+
+## Contact lifecycle extension
+
+The evaluator can create, reopen, correct, update and remove a single contact within one session. Keep UI navigation and model decisions separate. Bind each write to a distinct action, exact record and single-use approval. Restrict shared-demo mutations of existing records to verified session-created IDs. Reject bulk changes. Before public release validate stale-record behavior, identity and access control, data retention, isolation and write verification against a dedicated test tenant.

@@ -1,0 +1,18 @@
+services:
+  voicecrm:
+    build: .
+    image: voicecrm:local
+    init: true
+    shm_size: 1gb
+    ports:
+      - "127.0.0.1:8016:8080"
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-${grokapikey:-}}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-${nvidia:-}}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 60s

@@ -4,111 +4,149 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VoiceCRM · Create a contact</title>
 <style>
+:root{--ink:#142f30;--brand:#096353;--line:#dce6e3;--muted:#526967;--mint:#dff5e9}
 *{box-sizing:border-box}
-body{margin:0;color:#192433;background:#f4f6f8;font:14px/1.45 system-ui}
-header,.row,form,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-header{background:white;border-bottom:1px solid #dde3e8;padding:14px 3vw}
-header b{font-size:19px;letter-spacing:-.6px}
-svg{background:#10594f;border-radius:10px;padding:6px}
-#connection{margin-left:auto;color:#116454;background:#e4f6ed;padding:5px 10px;border-radius:20px;font-size:12px}
-main{width:min(1560px,95%);margin:22px auto}
-h1{margin:0 auto 0 0;font-size:clamp(21px,2vw,30px);letter-spacing:-.8px}
-button,input{font:inherit;border:1px solid #d6dfe3;background:white;border-radius:9px;padding:9px 12px;color:inherit}
-button{cursor:pointer;font-size:13px;font-weight:600}
-button:hover:enabled{box-shadow:0 0 0 2px #86bcb4}
+[hidden]{display:none!important}
+body{margin:0;background:#f3f6f5;color:var(--ink);font:14px/1.48 system-ui,-apple-system,sans-serif}
+header,.row,form,.actions,.hint,.brand,.panel-title,#mic,#activity,#activity span{display:flex;align-items:center;gap:10px}
+header{background:white;border-bottom:1px solid var(--line);padding:13px 3vw}
+.brand{font-size:20px;letter-spacing:-.7px}
+.brand svg{background:#095c50;border-radius:11px;padding:6px}
+#connection,#status,#phase{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:#e6f6ec;color:#116451;font-weight:600;font-size:12px}
+#connection{margin-left:auto}
+#connection:before,#activity span:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+#connection.offline,#status.error{background:#ffede7;color:#96361f}
+#phase{background:#edf2f1;color:var(--muted);font-size:11px}
+#phase.ready{background:var(--mint);color:var(--brand)}
+main{width:min(1510px,94%);margin:24px auto}
+h1,h2{margin:0;letter-spacing:-.04em;line-height:1.14}
+h1{font-size:clamp(23px,2.2vw,32px);margin-right:auto}
+button,input,select{border-radius:10px;border:1px solid #cfded9;font:inherit;padding:10px 13px;color:inherit;background:white}
+button,select{font-size:13px;cursor:pointer}
+button{font-weight:600;transition:background .15s,box-shadow .15s}
+button:hover:enabled,select:hover:enabled{box-shadow:0 0 0 2px #7ac8ad}
+:focus-visible{outline:3px solid #46b9a6;outline-offset:2px}
 button:disabled{opacity:.48;cursor:default}
-#send,#save,.primary{background:#10594f;color:white;border-color:#10594f}
-.grid{display:grid;grid-template-columns:minmax(330px,28%) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
-section,aside{background:white;border:1px solid #dde4e8;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #22354a06}
-.row{padding:14px 16px;border-bottom:1px solid #e6ebef}
-.row b{margin-right:auto}
-small,output,p{font-size:12px;color:#526578}
-output{color:#116454;font-weight:600}
-#history{height:clamp(205px,34vh,480px);overflow:auto;padding:16px;overflow-wrap:anywhere}
-.message{max-width:94%;width:fit-content;background:#f1f4f7;padding:10px 13px;border-radius:4px 14px 14px;margin-bottom:12px;white-space:pre-wrap}
-.mine{margin-left:auto;background:#def2eb;border-radius:14px 4px 14px 14px}
-.message b{display:block;color:#17685b;font-size:11px;margin-bottom:4px}
-form{padding:12px;flex-wrap:nowrap}input{min-width:0;flex:1}
-footer{border-top:1px solid #e1e7ed;padding:15px;background:#fafcfd}
-#draft{overflow-wrap:anywhere;margin:8px 0 14px;font-weight:600;white-space:pre-line}
-#draft:empty:after{content:"No details yet";color:#62778a;font-weight:400}
-figure{margin:0;aspect-ratio:1.6;display:grid;place-items:center;background:radial-gradient(#d6dfe6 1px, transparent 1px) 0 0/18px 18px,#f8fafb;text-align:center;color:#536477}
-img{width:100%;display:block}img[hidden],img:not([hidden])+span{display:none}
-#empty{background:white;padding:12px 18px;border-radius:12px;max-width:90%}
-section.full{position:fixed;inset:0;z-index:5;overflow:auto;border-radius:0}
-.full figure{aspect-ratio:auto;justify-items:center;min-height:calc(100dvh - 76px)}
-.full img{width:min(100%, 1.6 * (100dvh - 76px))}
-@media(max-width:900px){.grid{grid-template-columns:100%}section{grid-row:1}#history{height:180px}main{margin-top:12px}.row{padding:10px}h1{width:100%}}
-@media(max-width:560px){.full img{width:1100px}.full figure{display:block;overflow:auto}header{gap:6px}button{padding:8px}#status{order:3;width:100%}}
-#mic[aria-pressed=true]{background:#ddf6ed;color:#125b4f;border-color:#66bfa7}
-#voiceNote{display:block;overflow-wrap:anywhere;min-height:34px;padding:7px 0;color:#185749}
-body{background:#f2f5f5;color:#152f31}
-header{padding:12px 2.5vw}
-header b,h1,h2{letter-spacing:-.04em}
-header b{font-size:21px}
-#connection:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px}
-#connection.offline,#status.error{color:#993f2d;background:#fff0eb}
-#mic{font-weight:650;background:#163d39;color:white;display:flex;align-items:center;gap:8px}
-#mic[aria-pressed=true]{color:#c8ffdc;background:#0d5247}
-#start{background:white;color:#165049;border-color:#c6d9d6}
-#voiceNote{min-height:0;flex:1}
-.hint{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.hint p{margin:0;font-size:11px;max-width:65%}
-.grid{grid-template-columns:minmax(350px,29%) minmax(0,1fr);margin-top:12px}
-#history{height:clamp(230px,36vh,500px);background:linear-gradient(#fff,#fbfcfc)}
-.message{line-height:1.55;font-size:14px}
-#draft{font-size:15px}
-#status{padding:5px 9px;background:#e9f7ef;border-radius:8px}
-#status.busy:before{content:"";display:inline-block;width:9px;height:9px;border:2px solid #aaccc6;border-top-color:#165049;border-radius:50%;margin-right:6px;animation:spin .85s linear infinite}
+#send,#save,#mic{background:var(--brand);border-color:transparent;color:white}
+#mic[aria-pressed=true]{background:#113f3b;color:#caffde}
+#end,#expand{font-size:12px;padding:8px 11px}
+#stop:enabled,#fullStop:enabled{color:#a13626;background:#fff5f0;border-color:#f4cbbf}
+#stop:before,#fullStop:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;border-radius:2px;margin-right:6px}
+.actions{flex-wrap:wrap}
+.hint{flex-wrap:wrap;justify-content:space-between;margin:10px 0 17px}
+small,#activity,#examples,.hint p{font-size:12px;color:var(--muted)}
+.hint p{margin:0}
+#voiceNote{color:#245f55;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:minmax(355px,30%) minmax(0,1fr);gap:20px;align-items:start}
+section,aside{min-width:0;border:1px solid var(--line);background:white;border-radius:18px;overflow:hidden;box-shadow:0 3px 10px #1a514706}
+aside{display:flex;flex-direction:column;align-self:stretch}
+.row{padding:13px 17px;min-height:62px;border-bottom:1px solid var(--line)}
+.row b,.panel-title b{margin-right:auto;font-size:15px;letter-spacing:-.3px}
+.row svg{color:var(--brand);flex:none}
+#history{height:clamp(190px,29vh,360px);flex:1 0 auto;min-height:0;overflow:auto;overflow-wrap:anywhere;padding:18px}
+.message{width:fit-content;max-width:94%;background:#f1f5f4;padding:12px 14px;border-radius:5px 15px 15px;margin-bottom:12px;white-space:pre-wrap;line-height:1.55}
+.message b{display:block;font-size:11px;color:var(--brand);margin-bottom:4px}
+.mine{margin-left:auto;background:var(--mint);border-radius:15px 5px 15px 15px}
+#starters{padding:0 16px 4px}
+#starters button{font-size:12px;border-radius:20px;color:var(--brand);padding:7px 10px;margin:0 4px 6px 0}
+form{padding:12px 16px 16px;gap:8px}
+input{min-width:0;flex:1}
+footer{border-top:1px solid var(--line);padding:16px;background:#fbfcfc}
+.panel-title b{font-size:14px}
+#examples{margin-top:7px;color:var(--brand)}
+summary{cursor:pointer}
+#draft{overflow-wrap:anywhere;margin:12px 0;max-height:220px;overflow:auto;font-size:14px;line-height:1.65;white-space:pre-line;font-weight:550}
+#draft:empty:after{content:"Your contact details will appear here.";font-weight:400;font-size:13px;color:var(--muted)}
+footer .actions{gap:6px}
+footer button{padding:9px 10px;font-size:12px}
+#cancel{background:none;color:var(--muted);border-color:transparent}
+#cancel:hover:enabled{color:#9f3922}
+#status.busy:before{content:"";width:9px;height:9px;border:2px solid #aaccc6;border-top-color:var(--brand);border-radius:50%;animation:spin .85s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-figure{position:relative;background:#eef6f3;overflow:hidden}
-figure:has(#welcome:not([hidden])){background:radial-gradient(circle at 75% 30%,#265e56,transparent 45%),linear-gradient(140deg,#102f31,#0c4742);color:white}
-#welcome{max-width:495px;padding:24px;z-index:1}
-#welcome h2{font-size:clamp(25px,2.8vw,46px);line-height:1.1;margin:26px auto 14px;text-wrap:balance}
-#welcome p{font-size:15px;color:#d3e7df;margin:0 auto 25px;max-width:360px}
-#welcome button{border:0;background:#bcf5ce;color:#103b37;padding:12px 18px;margin:4px}
-#welcome #typeInstead{color:white;background:#ffffff12;border:1px solid #ffffff40}
-#welcome:not([hidden])~#empty{display:none}
+figure{margin:0;position:relative;aspect-ratio:1.6;display:grid;place-items:center;overflow:hidden;background:#edf4f2;text-align:center}
+figure:has(#welcome:not([hidden])){color:white;background:radial-gradient(ellipse at 50% 0%,#21665c,transparent 65%),linear-gradient(125deg,#0b292b,#0b4640)}
+#welcome{position:relative;isolation:isolate;padding:24px;max-width:530px}
+#welcome:before{content:"";position:absolute;inset:-55% -100%;z-index:-1;pointer-events:none;background:radial-gradient(#adf9de44 1px,transparent 1.5px) center/19px 19px;mask-image:radial-gradient(ellipse,transparent 24%,black 55%,transparent 75%)}
+#welcome h2{font-size:clamp(30px,3.1vw,48px);text-wrap:balance;margin:22px auto 14px}
+#welcome p{color:#d7ebe5;font-size:15px;max-width:360px;margin:0 auto 22px}
+#welcome button{padding:12px 18px;margin:4px;background:#b5f5cf;color:#0f3931;border:1px solid transparent}
+#welcome #typeInstead{color:white;background:#ffffff10;border-color:#ffffff50}
+#welcome:not([hidden])~#empty,img:not([hidden])+#empty{display:none}
+#empty{padding:12px 18px;background:white;color:var(--muted);border-radius:12px;max-width:90%}
+img{display:block;width:100%}
 .wave{display:inline-flex;align-items:center;gap:4px;height:56px;vertical-align:middle}
 .wave i{display:block;width:5px;border-radius:6px;height:var(--h);background:#b1ffd6;animation:wave 1.2s ease-in-out infinite alternate;animation-delay:var(--d)}
 @keyframes wave{to{transform:scaleY(.35)}}
 #mic .wave{height:16px;gap:2px}
 #mic i{width:2px}
 #mic[aria-pressed=false] i{animation:none}
-#activity{display:flex;align-items:center;overflow:auto;padding:14px;gap:18px;border-top:1px solid #e2ebeb;white-space:nowrap;font-size:12px}
-#activity span{display:flex;align-items:center;gap:6px}
-#activity time{font-size:11px;color:#607171;font-variant-numeric:tabular-nums}
-#activity span:before{content:"";height:7px;width:7px;border-radius:50%;background:#419e85}
-.full #activity{display:none}
-#retry{margin:8px auto}
-button:focus-visible,input:focus-visible{outline:3px solid #5fb6a7;outline-offset:2px}
-@media(max-width:900px){.grid{grid-template-columns:100%}.hint p{max-width:none}.hint{display:block}#history{height:175px}figure{min-height:220px}#welcome{padding:14px}#welcome h2{margin:12px auto}#welcome p{margin-bottom:10px;font-size:13px}.wave{height:32px}}
-@media(max-width:560px){#welcome button{padding:10px}#welcome h2{font-size:23px}.row{gap:5px}.grid{gap:12px}.actions{gap:6px}#activity{padding:10px}.full figure{overflow:auto}}
-@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important}}
+#activity{padding:14px 16px;gap:18px;border-top:1px solid var(--line);white-space:nowrap;overflow:auto}
+#activity span:before{background:#379d80}
+#activity time{font-variant-numeric:tabular-nums;font-size:11px}
+#retry{margin:12px}
+section.full{position:fixed;inset:0;z-index:5;overflow:auto;border-radius:0}
+.full figure{aspect-ratio:auto;min-height:calc(100dvh - 76px)}
+.full img{width:min(100%, 1.6 * (100dvh - 76px))}
+.full #activity,section:not(.full) #fullStop{display:none}
+.full .row{position:sticky;top:0;z-index:2;background:white}
+#fullStop{padding:8px 10px}
+#empty{overflow-wrap:anywhere}
+.privacy{text-align:center;color:var(--muted);font-size:12px;margin:15px auto}
+@media(max-width:1000px){
+main{width:96%}.grid{gap:12px;grid-template-columns:345px minmax(0,1fr)}
+#welcome{padding:14px}.wave{height:34px}#welcome h2{margin:12px auto}#welcome p{font-size:13px;margin-bottom:12px}
+}
+@media(max-width:900px){
+main{margin:12px auto;width:94%}.grid{grid-template-columns:100%}section{grid-row:1}
+#history{height:160px;padding:12px}.row{padding:9px 12px;min-height:49px}
+figure{min-height:230px}.hint{gap:2px;margin:6px 0 12px}h1{width:100%}
+input{font-size:16px}#activity{padding:10px 12px}
+}
+@media(max-width:600px){
+header{gap:6px;padding:10px 3%}.brand{font-size:17px;gap:6px}.brand svg{width:30px;height:30px}
+#connection,#end,#expand,#status{font-size:11px;padding:6px 8px}
+main>.actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+h1{grid-column:1;font-size:21px}#start{grid-column:2/4;grid-row:1;justify-self:end;border:none;background:none;color:var(--brand);padding:6px 0}
+#audioMode{min-width:0;width:100%}button,select{padding:9px 8px;font-size:12px}
+#mic{gap:5px}#welcome button{padding:10px}#welcome h2{font-size:24px}#welcome{padding:12px 9px}#welcome button{font-size:11px}
+.row{flex-wrap:wrap;gap:6px}.row b{font-size:14px}#status{max-width:45%}
+.full img{width:1100px}.full figure{display:block;overflow:auto}
+#starters{padding:0 10px}#starters button{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
-<header><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><b>VoiceCRM</b><span id="connection">Connecting…</span><button id="end" disabled>End session</button></header>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><b>VoiceCRM</b></div><span id="connection">Connecting…</span><button id="end" disabled>End session</button></header>
 <main>
-<div class="actions"><h1>Create a contact</h1><button id="mic" aria-pressed="false" disabled>Start voice</button><button id="start" class="primary" disabled>Start walkthrough</button><button id="stop" disabled>Stop</button></div>
-<div class="hint"><small id="voiceNote" role="status">Voice is optional. Use headphones to prevent echo.</small><p>Your browser may send audio to its speech service. Use fictional details only. Messages go to Groq or, if unavailable, NVIDIA. Confirmed contacts are public in the shared demo.</p></div>
+<div class="actions"><h1>Contacts</h1><select id="audioMode" aria-label="Audio setup">
+<option value="speaker">Speakers</option>
+<option value="headset">Headphones</option>
+</select><button id="mic" aria-pressed="false" disabled>Start voice</button><button id="start" class="primary" disabled>Start walkthrough</button><button id="stop" disabled>Stop</button></div>
+<div class="hint"><small id="voiceNote" role="status">Interrupt with Stop or Esc, or speak over replies with headphones.</small><p>Use fictional details. Saved contacts are public.</p></div>
 <div class="grid">
-<aside><div class="row"><b>Conversation</b><small id="provider"></small></div>
+<aside><div class="row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8m-8 4h5"/></svg><b>Conversation</b><small id="provider"></small></div>
 <div id="history" role="log" aria-live="polite"></div>
+<div id="starters" hidden><button data-prompt="Show me how to create a contact">Create a contact</button><button data-prompt="Which fields are required?">Required fields</button></div>
 <form><input required maxlength="500" placeholder="Type a request or correction…" aria-label="Contact request"><button disabled id="send">Send</button></form>
-<footer><small>CONTACT DETAILS</small><div id="draft"></div>
+<footer><div class="panel-title"><b>Contact details</b><span id="phase">Empty</span></div>
+<details id="examples"><summary>Fields and voice examples</summary>
+<p>“Set birthday to August 15, 1998”<br>“Set street to 24 Example Road, city Bangalore, state Karnataka, country India, postal code 560001”<br>“Set description to Interested in training”<br>“Set account to Acme”<br>“Set assigned user to Alex Example”<br>“Set teams to Sales and Marketing”</p>
+<p>Use exact existing CRM names. Setting a list replaces the previous selection. Check the draft before confirming.</p></details><div id="draft"></div>
 <div class="actions"><button disabled id="review">Review</button><button disabled id="save">Confirm &amp; save</button><button disabled id="cancel">Cancel draft</button></div></footer>
 </aside>
-<section><div class="row"><b>EspoCRM</b><output id="status">Connecting</output><button id="expand" aria-pressed="false">Expand ↗</button></div>
+<section><div class="row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M5 6.5h2m2 0h2"/></svg><b>EspoCRM</b><output id="status">Connecting</output><button id="fullStop" disabled>Stop</button><button id="expand" aria-pressed="false">Expand ↗</button></div>
 <figure><div id="welcome" hidden>
 <div class="wave" aria-hidden="true"></div>
-<h2>Let’s add your first contact</h2>
-<p>Tell me a fictional name. I’ll open EspoCRM and fill in the details as we talk. Interrupt me anytime.</p>
+<h2>Create a contact by voice</h2>
+<p>Watch each step in EspoCRM. Ask a question or correct a detail before you approve the save.</p>
 <button id="talk">Start with voice</button><button id="typeInstead">Use text instead</button>
 </div><img hidden alt="Live EspoCRM browser viewport"><span id="empty">Your live CRM view will appear here.</span></figure><button hidden id="retry">Reconnect</button>
-<div id="activity" aria-label="Browser activity"><small>Waiting for your first request</small></div></section>
-</div></main>
-<script src="/voice.js"></script>
+<div id="activity" aria-label="Browser activity"><small>Browser activity will appear here</small></div></section>
+</div>
+<p class="privacy">Your browser may send audio to its speech service. Messages may be processed by Groq or NVIDIA.</p></main>
+<script src="/voice.js?v=6"></script>
 <script>
 const el = id => document.getElementById(id);
+el('fullStop').onclick=()=>el('stop').click();
 el('expand').onclick=()=>{
   const full=document.querySelector('section').classList.toggle('full');
   el('expand').textContent=full?'Collapse ↙':'Expand ↗';
@@ -116,7 +154,9 @@ el('expand').onclick=()=>{
   document.querySelector('aside').inert=full;
 };
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && document.querySelector('section.full')) el('expand').click();
+  if(e.key!=='Escape') return;
+  if(!el('stop').disabled) el('stop').click();
+  else if(document.querySelector('section.full')) el('expand').click();
 });
 function waveform(container, heights){
   heights.forEach((height,i)=>{
@@ -150,7 +190,7 @@ el('mic').addEventListener('click',enter);
 el('retry').onclick=()=>location.reload();
 const image = document.querySelector('img');
 const socket = new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/live');
-let ticket=null;
+let ticket=null, operation='create', hasDraft=false;
 function invalidate(){
   ticket=null;
   el('save').disabled=true;
@@ -159,7 +199,7 @@ const input=document.querySelector('input');
 const voice=window.setupVoice ? setupVoice({
   send:command=>{if(socket.readyState===1) socket.send(command)},
   currentTicket:()=>ticket, invalidate, input
-}) : {update(){el('voiceNote').textContent='Voice requires the Phase 4 server.'},
+}) : {update(){el('voiceNote').textContent='Voice could not load. Reload the page or type a message.'},
       off(){},interrupt:invalidate,blocked:()=>false,playing:()=>false};
 input.oninput=()=>{if(voice.blocked()) socket.send('stop'); voice.interrupt()};
 document.querySelector('form').onsubmit=e=>{
@@ -170,8 +210,15 @@ document.querySelector('form').onsubmit=e=>{
   input.value='';
 };
 el('save').onclick=()=>{
-  if(ticket && !input.value) socket.send('save:'+ticket);
+  if(ticket && !input.value) socket.send(({create:'save',update:'update',delete:'delete'}[operation])+':'+ticket);
   invalidate();
+};
+el('starters').onclick=e=>{
+  const prompt=e.target.dataset.prompt;
+  if(!prompt || input.value || socket.readyState!==1) return;
+  enter();
+  input.value=prompt;
+  document.querySelector('form').requestSubmit();
 };
 let ended=false, last=Date.now(), previous;
 socket.onopen=()=>{
@@ -180,6 +227,7 @@ socket.onopen=()=>{
   socket.send('frame');
 };
 socket.onmessage=({data})=>{
+  if(ended) return;
   last=Date.now();
   if(typeof data==='string'){
     const state=JSON.parse(data);
@@ -189,7 +237,7 @@ socket.onmessage=({data})=>{
     if(log.dataset.transcript!==transcript){
       log.dataset.transcript=transcript;
       log.replaceChildren();
-      const messages=state.history.length?state.history:[['Assistant','Start a sample walkthrough or type “Create Ava Example with ava@example.com”.']];
+      const messages=state.history.length?state.history:[['Assistant','I can guide you through EspoCRM. Try saying “Create Ava Example with ava at example dot com.”']];
       for(const [who,text] of messages){
         const bubble=document.createElement('div');
         bubble.className='message'+(who==='You'?' mine':'');
@@ -201,12 +249,25 @@ socket.onmessage=({data})=>{
       log.scrollTop=log.scrollHeight;
     }
     el('provider').textContent=state.provider;
-    el('draft').textContent=[[fields.first,fields.last].filter(Boolean).join(' '),fields.email,fields.phone].filter(Boolean).join('\n');
+    const labels={email:'Email',phone:'Mobile',birthday:'Birthday',street:'Street',city:'City',
+      state:'State',postal:'Postal code',country:'Country',description:'Description',
+      accounts:'Accounts',assigned:'Assigned user',teams:'Teams'};
+    const lines=[[fields.first,fields.last].filter(Boolean).join(' ')];
+    for(const [key,label] of Object.entries(labels)){
+      const value=fields[key];
+      if(value?.length) lines.push(label+' · '+(Array.isArray(value)?value.join(', '):value));
+    }
+    const details=lines.filter(Boolean).join('\n');
+    if(el('draft').textContent!==details) el('draft').textContent=details;
+    operation=state.operation||'create';
+    hasDraft=operation!=='view' && Object.keys(fields).length>0;
+    el('save').textContent=({update:'Confirm update',delete:'Confirm delete'})[operation]||'Confirm & save';
+    el('save').style.background=operation==='delete'?'#a22c26':'';
     voice.update(state);
     el('talk').disabled=el('mic').disabled;
     el('welcome').hidden=joined||busy||locked||status!=='Ready'||state.history.length>0;
     el('status').classList.toggle('busy',busy);
-    el('status').classList.toggle('error',/unavailable|unverified|Retry/.test(status));
+    el('status').classList.toggle('error',/unavailable|unverified|Retry|timed out|limit reached/.test(status));
     const timeline=el('activity');
     if(state.events?.length && timeline.dataset.key!==JSON.stringify(state.events)){
       timeline.dataset.key=JSON.stringify(state.events);
@@ -223,11 +284,20 @@ socket.onmessage=({data})=>{
     if(image.hidden) el('empty').textContent=busy?status+'…':status==='Ready'?'Waiting for your request.':status;
     ticket=input.value||voice.blocked()?null:state.ticket;
     el('save').disabled=!ticket;
-    el('send').disabled=el('cancel').disabled=locked;
-    el('review').disabled=locked||busy||!(fields.first&&fields.last&&'email' in fields);
+    el('starters').hidden=busy || locked || !!state.history.length || !!input.value;
+    const phase=el('phase');
+    phase.textContent=locked ? (busy?'Checking':'Unverified') : operation==='view'?'Saved record':
+      operation==='delete'?'Delete requested':ticket?'Ready to review':hasDraft?'Unsaved':'Empty';
+    phase.classList.toggle('ready',!!ticket||operation==='view');
+    el('send').disabled=locked;
+    input.readOnly=locked;
+    el('end').disabled=locked&&busy;
+    el('cancel').disabled=locked||(!state.history.length&&!busy&&!hasDraft);
+    el('cancel').textContent=operation==='view'?'Close record':'Cancel draft';
+    el('review').disabled=operation==='view'||locked||busy||!(fields.last&&'email' in fields);
     el('status').textContent=status;
     el('start').disabled=busy||locked;
-    el('stop').disabled=(!busy||locked)&&!voice.playing();
+    el('fullStop').disabled=el('stop').disabled=(!busy||locked)&&!voice.playing();
     el('start').textContent=status==='Ready'?'Start walkthrough':'Restart walkthrough';
     return;
   }
@@ -242,21 +312,44 @@ socket.onmessage=({data})=>{
   if(socket.readyState===1) socket.send('frame');
 };
 for(const id of ['start','stop','end','review','cancel']) el(id).onclick=()=>{
+  if(id==='start' && hasDraft){
+    voice.interrupt();
+    socket.send('stop');
+    if(!window.confirm('Discard your draft and start the example walkthrough?')) return;
+  }
   ended=id==='end';
-  if(ended) voice.off(); else voice.interrupt();
+  if(ended) {
+    voice.off();
+    invalidate();
+    input.disabled=true;
+    document.querySelectorAll('button').forEach(button=>button.disabled=true);
+  } else voice.interrupt();
   el(id).disabled=true;
   socket.send(id);
 };
 setInterval(()=>{if(Date.now()-last>8000) socket.close()},1000);
-socket.onclose=()=>{
+socket.onclose=event=>{
   voice.off();
+  invalidate();
+  input.disabled=true;
+  el('audioMode').disabled=true;
+  el('starters').hidden=true;
+  if(ended){
+    el('expand').disabled=false;
+    input.value='';
+    for(const id of ['history','activity','draft','provider']) el(id).replaceChildren();
+    delete el('history').dataset.transcript;
+    el('phase').textContent='Ended';
+    el('phase').classList.remove('ready');
+  }
+  image.removeAttribute('src');
   image.hidden=true;
   if(previous) URL.revokeObjectURL(previous);
   el('connection').textContent=ended?'Session ended':'Disconnected';
   el('welcome').hidden=true;
   el('connection').classList.add('offline');
   el('status').textContent='Offline';
-  el('empty').textContent=ended?'Reload to start a new session.':'Reload to reconnect. Close other viewer tabs if needed.';
+  el('empty').textContent=ended?'Reload to start a new session.':event.code===1008?'Session paused. Reconnect within two minutes to recover your draft.':'Reconnect within two minutes. Close other viewer tabs if needed.';
   document.querySelectorAll('button:not(#expand)').forEach(b=>b.disabled=true);
   el('retry').hidden=false;
   el('retry').disabled=false;
