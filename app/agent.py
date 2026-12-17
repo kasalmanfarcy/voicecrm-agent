@@ -6,7 +6,10 @@ from app.browser.contacts import Contact, DraftChanged, fill, submit, verify, ch
 from app.providers import interpret
 from app.phone_input import phone_turn
 from app.spoken_details import FORM_REQUEST, field_request, bare_answer, spelled_name, simple_creation, name_correction, NAME, strip_intro, SUBMIT, labelled_name, email_and_phone
-from app import contact_commands
+from app import contact_commands, form_questions
+from app.browser import form_state
+from app.draft_edits import Revisions, UNDO, REDO
+from playwright.async_api import Error as BrowserError
 from app.contact_fields import DetailError, LABELS, parse_details, validate, summary
 from app.email_input import parse_email, spoken_create
 
@@ -23,6 +26,8 @@ ANSWERS = {
 class Conversation:
     def __init__(self):
         self.operation = "create"
+        self.revisions = Revisions()
+        self.cleared = set()
         self.fields = {}
         self.history = []
         self.ticket = self.draft = None
@@ -93,16 +98,111 @@ class Conversation:
         session.status = "Waiting for details"
 
     async def respond(self, text, session):
+        if self.locked:
+            return
+        revisions, before = self.revisions, self.fields.copy()
+        request = strip_intro(" ".join(text.split()).strip(" .!?…"))
+        moving = UNDO.fullmatch(request) or REDO.fullmatch(request)
+        try:
+            await self._respond(text, session)
+        finally:
+            # Snapshot even interrupted fills, but never cross a record reset.
+            if self.operation == "create" and revisions is self.revisions and not moving:
+                revisions.remember(before, self.fields)
+
+    async def draft_command(self, request, session):
+        moving = UNDO.fullmatch(request) or REDO.fullmatch(request)
+        patch = {}
+        if request.lower() in {"same as before","use the previous one","use the previous value"}:
+            pending = self.pending_field or ("phone" if self.awaiting_phone else None)
+            if pending:
+                if not self.fields.get(pending):
+                    self.ask(session, "There’s no current value to keep. " + self.follow_up())
+                    return True
+                self.pending_field = None
+                if pending=="phone":
+                    self.awaiting_phone = False
+                await self.prepare(session, self.fields.copy())
+                return True
+            if self.pending_email or self.pending_last:
+                self.pending_email = self.pending_last = None
+                await self.prepare(session, self.fields.copy())
+                return True
+        try:
+            if moving:
+                if self.pending_create is not None:
+                    self.ask(session, "Say no to keep this contact before undoing an edit.")
+                    return True
+                new = self.revisions.move(request, self.fields)
+            else:
+                patch = self.revisions.edit(request, self.fields)
+                if patch is None:
+                    return False
+                new = self.fields | patch
+        except DetailError as exc:
+            self.ask(session, str(exc))
+            return True
+        previous = self.fields
+        self.fields = new
+        self.cleared.update(k for k,v in previous.items() if v and not new.get(k))
+        if moving or self.pending_field in patch:
+            self.pending_field = None
+        if moving or "email" in patch:
+            self.pending_email = None
+        if moving or "last" in patch:
+            self.pending_last = None
+        if moving or "phone" in patch:
+            self.awaiting_phone = False
+        self.pending_create = None
+        self.detail_error = False
+        self.awaiting_name = not (new.get("first") or new.get("last"))
+        await self.prepare(session, previous, show=bool(session.page))
+        return True
+
+    async def describe_form(self, session, request):
+        try:
+            await self.ensure_form(session)
+            controls = await form_state.inspect_form(session.page)
+        except Exception:
+            self.ask(session, "I couldn’t inspect the form. Your draft is unchanged. Say open the form to retry.")
+            return
+        if "salutation" in request or "phone type" in request:
+            key = "salutation" if "salutation" in request else "phone_type"
+            options = controls.get(key, {}).get("options", [])
+            answer = ("The form offers " + ", ".join(options) + ".") if options else "I couldn’t verify the dropdown options."
+        elif "required" in request or "mandatory" in request:
+            required = [label for key,label in form_questions.NAMES.items()
+                        if key=="last" or controls.get(key, {}).get("required")]
+            answer = "Required fields include " + ", ".join(required) + "."
+        else:
+            labels = [label for key,label in form_questions.NAMES.items() if key in controls]
+            answer = "I found these contact fields on screen. " + ", ".join(labels) + "."
+        self.ask(session, answer + " " + self.follow_up())
+
+    async def _respond(self, text, session):
         self.ticket = None
         self.provider = ""
         self.history = self.history[-22:] + [("You", text)]
         session.status = "Understanding request"
         clean = re.sub(r"\s+", " ", text).strip(" .!?…")
+        request = strip_intro(clean)
+        if self.operation == "create":
+            if re.fullmatch(r"(?:what|which|show|list|show me|read)(?: the)? (?:fields|salutations?|phone types?)(?: are (?:on (?:this|the) form|available|supported)| on (?:this|the) form| options)?", request, re.I) or (
+                    session.page and re.fullmatch(r"(?:which|what) fields are (?:required|mandatory)", request, re.I)
+                    and not session.page.is_closed() and session.page.url.endswith("#Contact/create")):
+                await self.describe_form(session, request.lower())
+                return
+            if await self.draft_command(request, session):
+                return
+            pending = self.pending_field or ("phone" if self.awaiting_phone else None)
+            response = form_questions.local_answer(request, self.fields, pending)
+            if response:
+                self.ask(session, response + " " + self.follow_up())
+                return
         if re.search(r"\b(required|mandatory|compulsory)\b",clean,re.I) and re.search(r"\b(which|what|is|are)\b",clean,re.I):
             self.say(ANSWERS["required"])
             session.status = "Paused"
             return
-        request = strip_intro(clean)
         navigation = strip_intro(re.sub(r"^(?:nothing|okay|ok)[, ]+", "", clean, flags=re.I))
         if request.casefold() in {"hear me", "do you hear me"}:
             self.ask(session, "Yes, I heard you. What would you like to do next?")
@@ -437,6 +537,11 @@ class Conversation:
             self.say("I couldn’t interpret that. Your draft is unchanged. " + self.follow_up())
             session.status = "Paused"
             return
+        if turn.action in {"form_question", "off_topic"}:
+            answer = (form_questions.SCOPE if turn.action == "off_topic" else
+                      form_questions.answer(turn.question_type, turn.question_field, self.fields))
+            self.ask(session, answer + " " + self.follow_up())
+            return
         try:
             extracted = {k:validate(k,v) if k in LABELS else v for k,v in turn.details().items()}
         except DetailError as exc:
@@ -498,6 +603,8 @@ class Conversation:
 
     async def prepare(self, session, previous, *, show=False):
         self.draft = None
+        self.ticket = None
+        self.cleared.difference_update(k for k,v in self.fields.items() if v)
         pending = self.pending_field or self.awaiting_phone or self.pending_email or self.pending_last or self.detail_error
         if show and (pending or not self.fields.get("last") or not {"first","email"} <= self.fields.keys()):
             try:
@@ -539,15 +646,30 @@ class Conversation:
             session.status = "Form unavailable"
             self.say("I couldn't verify the form. Nothing was submitted. Try again or cancel.")
 
-    async def fill_form(self, session, draft):
+    async def ensure_form(self, session):
         if isinstance(getattr(session, "warming", None), asyncio.Task):
             session.status = "Opening EspoCRM"
             await asyncio.shield(session.warming)
             session.warming = None
         if not session.page or session.page.is_closed() or not session.page.url.endswith("#Contact/create"):
             await session.open_browser()
-        session.status = "Checking draft"
-        await fill(session.page, draft)
+
+    async def fill_form(self, session, draft):
+        # Only retry an unsaved create form. Never replay Save, update or delete.
+        for attempt in range(2):
+            try:
+                if attempt:
+                    session.status = "Reopening contact form"
+                    await session.open_browser()
+                else:
+                    await self.ensure_form(session)
+                session.status = "Checking draft"
+                form_state.track(session.page, self.cleared)
+                await fill(session.page, draft)
+                return
+            except BrowserError:
+                if attempt:
+                    raise
 
     async def review(self, session):
         if self.pending_create is not None:
@@ -583,6 +705,10 @@ class Conversation:
                 await self.prepare(session, self.fields.copy())
             else:
                 self.ask(session, self.follow_up())
+            return
+        if self.operation=="create" and session.page and (
+                session.page.is_closed() or not session.page.url.endswith("#Contact/create")):
+            await self.prepare(session, self.fields.copy())
             return
         try:
             await check_form(session.page, self.draft)

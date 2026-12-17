@@ -10,7 +10,7 @@ function setupVoice({send, currentTicket, invalidate, input}) {
   let active=false, recognizer, utterance, speaking=false, hearing=false;
   let fragment="", endpoint=null, playbackTimeout=null, speechTimeout=null;
   let candidate=null, timer=null, restart=null, lastHistory='', lastStatus='', locked=false;
-  let verb='save';
+  let verb='save', networkRetries=0;
   const show = text => note.textContent=text;
   const ready = () => show('Listening · Say “Review” to check the action or “Confirm '+verb+'” to submit.');
   // Invalidate the instance before abort: browsers can deliver late final results.
@@ -182,7 +182,7 @@ function setupVoice({send, currentTicket, invalidate, input}) {
   function listen() {
     if (!active || recognizer || locked || (speakers() && speaking)) return;
     const r=recognizer=new Recognition();
-    let settled='';
+    let settled='', uncertain=false;
     r.lang='en-US';
     r.interimResults=true;
     r.continuous=true;
@@ -200,7 +200,11 @@ function setupVoice({send, currentTicket, invalidate, input}) {
       let interim='';
       for(let i=e.resultIndex;i<e.results.length;i++){
         const part=e.results[i][0].transcript.trim();
-        if(e.results[i].isFinal) settled=(settled+' '+part).trim();
+        if(e.results[i].isFinal) {
+          const confidence=e.results[i][0].confidence;
+          if(confidence>0 && confidence<0.65) uncertain=true;
+          settled=(settled+' '+part).trim();
+        }
         else interim+=' '+part;
       }
       begin();
@@ -209,11 +213,30 @@ function setupVoice({send, currentTicket, invalidate, input}) {
       if(settled && !interim) {
         const complete=settled;
         settled='';
+        networkRetries=0;
+        const lowConfidence=uncertain;
+        uncertain=false;
+        if(lowConfidence && /^confirm (?:save|update|delete)[.!?]*$/i.test(complete)){
+          hearing=false;
+          interrupt();
+          send('review');
+          show('I missed the confirmation. Please review and confirm again.');
+          return;
+        }
         collect(complete);
       } else show('Hearing “'+(fragment+' '+settled+interim).trim()+'”');
     };
     r.onerror=e=>{
       if(r!==recognizer || e.error==='no-speech') return;
+      if(e.error==='network' && networkRetries<2 && !locked){
+        hearing=false;
+        interrupt();
+        suspend();
+        send('stop');
+        show('Speech connection lost. Retrying the microphone…');
+        restart=setTimeout(listen,1000 * 2**networkRetries++);
+        return;
+      }
       off(e.error==='not-allowed'?'Microphone blocked. Allow access in site settings or type below.':
         'Voice unavailable ('+e.error+'). Check your microphone and network or type below.');
     };
@@ -233,6 +256,7 @@ function setupVoice({send, currentTicket, invalidate, input}) {
   }
   mic.onclick=()=>{
     if(active) return off();
+    networkRetries=0;
     active=true;
     mode.disabled=true;
     mic.textContent='End voice';

@@ -1,5 +1,5 @@
 {
-  "utc": "2026-12-17T01:58:18.748263+00:00",
+  "utc": "2026-12-17T02:54:55.814673+00:00",
   "mode": "Local Chromium, simulated CRM and model",
   "cases": [
     {
@@ -12,7 +12,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Waiting for details · What’s the first and last name?",
-      "elapsed_ms": 1237
+      "elapsed_ms": 1241
     },
     {
       "id": "missing",
@@ -24,7 +24,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Draft verified · Unsaved · I checked the form for John Smith, no email. Ready to save? You can correct the draft or approve it below.",
-      "elapsed_ms": 1368
+      "elapsed_ms": 1425
     },
     {
       "id": "question",
@@ -35,8 +35,8 @@
       "clicks": 0,
       "passed": true,
       "model": "scripted fixture",
-      "actual": "Waiting for details · Accounts links a person to an organization. We can leave it blank. Say review to check the draft.",
-      "elapsed_ms": 1519
+      "actual": "Waiting for details · Accounts link the contact to an organization. Use an existing account’s exact name. Say review to check the draft.",
+      "elapsed_ms": 1419
     },
     {
       "id": "correct",
@@ -48,7 +48,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Draft verified · Unsaved · I checked the form for Jonathan Smith, john@example.com. Ready to save? You can correct the draft or approve it below.",
-      "elapsed_ms": 1335
+      "elapsed_ms": 1598
     },
     {
       "id": "cancel",
@@ -60,7 +60,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Ready · Draft cancelled. Nothing was saved.",
-      "elapsed_ms": 1493
+      "elapsed_ms": 1398
     },
     {
       "id": "unsupported",
@@ -72,7 +72,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Waiting for details · I can only change one new contact draft at a time. Say Cancel to discard it before removing a saved record.",
-      "elapsed_ms": 1523
+      "elapsed_ms": 1419
     },
     {
       "id": "confirm",
@@ -84,7 +84,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Saved and verified · I reopened the record and verified the details. You can inspect it in the browser view.",
-      "elapsed_ms": 1448
+      "elapsed_ms": 1384
     },
     {
       "id": "timeout",
@@ -96,7 +96,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Save unverified · I couldn't verify the save. Check Contacts before trying again. I won't retry.",
-      "elapsed_ms": 3049
+      "elapsed_ms": 2981
     },
     {
       "id": "offline",
@@ -108,7 +108,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Paused · I couldn’t interpret that. Your draft is unchanged. Say review to check the draft.",
-      "elapsed_ms": 1484
+      "elapsed_ms": 1419
     },
     {
       "id": "stale",
@@ -120,7 +120,7 @@
       "passed": true,
       "model": "scripted fixture",
       "actual": "Form changed · The form changed before Save. Nothing was submitted. Please correct the details and review again.",
-      "elapsed_ms": 1501
+      "elapsed_ms": 1433
     }
   ]
 }

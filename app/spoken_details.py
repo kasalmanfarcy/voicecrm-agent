@@ -83,7 +83,7 @@ def bare_answer(request):
         r"^(?:yes|no|ok|okay|thanks|stop|skip|wait|hold on|cancel|pause|resume|save|submit|"
         r"confirm|continue|review|repeat|start|create|new contact|add|edit|read|find|show|open|"
         r"change|update|correct|remove|delete|replace|set|what|which|how|who|why|where|can|"
-        r"could|do|is|are|help|first name|last name|email|mobile|phone|birthday)\b|@",
+        r"could|would|should|does|did|tell|explain|give me|do|is|are|help|first name|last name|email|mobile|phone|birthday)\b|@",
         request, re.I)
 
 

@@ -147,3 +147,17 @@ Linked names must match existing records. The shared demo changes over time. If 
 The repository selects the container runtime in `vercel.json` so the Dockerfile installs Chromium and its libraries. Deploy from the repository root. Set `PUBLIC_ORIGIN` to the exact production HTTPS origin and configure the two provider keys in Vercel's production environment. Leave install, build and output overrides unset.
 
 After deployment verify `/healthz` returns HTTP 200 with `ready` true, then open the production domain and check that the viewer connects to `/live`. Preview domains will fail host validation when the production origin is configured. Test reconnects and a full draft before sharing. Browser state is local to one process and cannot follow a connection to a different instance.
+
+## Unsaved contact corrections
+
+Say “Change first name to Mia and set city to Leeds” to apply a combined edit. “Undo that” restores the preceding draft and “Redo” reapplies the whole turn. “Use the previous city” restores just the city. “Clear birthday” removes an optional value. The server keeps up to 20 earlier drafts in memory for one new contact. Start a new contact to reset that history. Undo cannot reverse a submitted write.
+
+Ask “List the fields on this form” or “What phone types are available?” to query the current browser controls. Dropdown discovery is read-only. The server checks supported controls for native validation errors and length limits before approval. Linked records still require an exact match.
+
+After a lost viewer connection, the client attempts to reconnect three times without replaying commands. Resume voice manually and review the draft before confirming. A changed server instance can lose the in-memory session. A transient browser error during a create-form fill can trigger one fresh form attempt. Submitted writes are never automatically retried.
+
+Run the expanded no-save smoke test with the current local Docker viewer running. It uses simulated recognition callbacks against the live public CRM.
+
+```sh
+CHECK_REVISIONS=1 .venv/bin/python -m scripts.check_conversation
+```

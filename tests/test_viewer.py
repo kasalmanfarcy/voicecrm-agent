@@ -91,6 +91,16 @@ class ViewerTests(unittest.IsolatedAsyncioTestCase):
                         await expect(a.locator("section")).to_have_class("full")
                         await a.keyboard.press("Escape")
                         await expect(a.locator("#expand")).to_have_attribute("aria-pressed", "false")
+                    await a.locator("#undo").click()
+                    await expect(a.locator("#draft")).to_contain_text(original)
+                    await a.locator("#redo").click()
+                    await expect(a.locator("#draft")).to_contain_text("salman@example.com")
+                    await expect(a.locator("#save")).to_be_enabled()
+                    await a.evaluate("socket.close()")
+                    await expect(a.locator("#connection")).to_have_text("Reconnecting…")
+                    await expect(a.locator("#connection")).to_have_text("Connected")
+                    await expect(a.locator("#save")).to_be_disabled()
+                    self.assertEqual(await email(first), "salman@example.com")
                     await a.add_init_script(path=Path(__file__).with_name("voice_fixture.js"))
                     await a.reload()
                     await a.locator("#mic").click()
@@ -116,6 +126,15 @@ class ViewerTests(unittest.IsolatedAsyncioTestCase):
                     with patch("app.agent.submit", new_callable=AsyncMock, return_value=True) as submit, \
                          patch("app.agent.verify", new_callable=AsyncMock) as verify, \
                          patch("app.agent.interpret", return_value=(Turn(action="draft",first="Zoe"),"Test")):
+                        await a.evaluate("""()=>{
+                            rec.onspeechstart();
+                            rec.onresult({resultIndex:0,results:[
+                                {0:{transcript:'Confirm save',confidence:.22},isFinal:true}]});
+                        }""")
+                        await a.wait_for_function("rec.aborted")
+                        await a.evaluate("reply.onend({type:'end'})")
+                        await a.wait_for_function("!rec.aborted")
+                        submit.assert_not_awaited()
                         await a.evaluate("say('Confirm save.')")
                         await expect(a.locator("#voiceNote")).to_contain_text("2 seconds")
                         self.assertGreater(await a.evaluate("cancelCount"), 0)
@@ -145,6 +164,9 @@ class ViewerTests(unittest.IsolatedAsyncioTestCase):
                     self.assertFalse(await b.evaluate("!!rec.aborted"))
                     await b.evaluate("say('Stop')")
                     self.assertGreater(await b.evaluate("cancelCount"), 0)
+                    await b.evaluate("rec.onerror({error:'network'})")
+                    await expect(b.locator("#voiceNote")).to_contain_text("Retrying")
+                    await b.wait_for_function("!rec.aborted")
                     await b.evaluate("say('Hey can you create')")
                     await asyncio.sleep(.5)
                     self.assertFalse(any("Hey can you create" in text for _, text in second.chat.history))

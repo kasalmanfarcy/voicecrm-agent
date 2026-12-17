@@ -254,6 +254,8 @@ async def send_frame(ws, session):
         status = session.status
     await ws.send_json({"operation":chat.operation, "events": session.events, "status": status, "busy": busy, "history": chat.history,
                         "fields": chat.fields, "provider": chat.provider,
+                        "canUndo": chat.operation=="create" and bool(chat.revisions.past),
+                        "canRedo": chat.operation=="create" and bool(chat.revisions.future),
                         "ticket": chat.ticket if frame and not busy else None,
                         "locked": chat.locked})
     await ws.send_bytes(frame)

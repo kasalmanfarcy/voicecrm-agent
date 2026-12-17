@@ -53,6 +53,8 @@ form{padding:12px 16px 16px;gap:8px}
 input{min-width:0;flex:1}
 footer{border-top:1px solid var(--line);padding:16px;background:#fbfcfc}
 .panel-title b{font-size:14px}
+#edits{display:flex;gap:8px;margin:6px 0}
+#edits button{padding:5px 10px;color:var(--brand)}
 #examples{margin-top:7px;color:var(--brand)}
 summary{cursor:pointer}
 #draft{overflow-wrap:anywhere;margin:12px 0;max-height:220px;overflow:auto;font-size:14px;line-height:1.65;white-space:pre-line;font-weight:550}
@@ -128,9 +130,10 @@ h1{grid-column:1;font-size:21px}#start{grid-column:2/4;grid-row:1;justify-self:e
 <div id="starters" hidden><button data-prompt="Show me how to create a contact">Create a contact</button><button data-prompt="Which fields are required?">Required fields</button></div>
 <form><input required maxlength="500" placeholder="Type a request or correction…" aria-label="Contact request"><button disabled id="send">Send</button></form>
 <footer><div class="panel-title"><b>Contact details</b><span id="phase">Empty</span></div>
+<div id="edits" hidden><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button></div>
 <details id="examples"><summary>Fields and voice examples</summary>
 <p>“Set birthday to August 15, 1998”<br>“Set street to 24 Example Road, city Bangalore, state Karnataka, country India, postal code 560001”<br>“Set description to Interested in training”<br>“Set account to Acme”<br>“Set assigned user to Alex Example”<br>“Set teams to Sales and Marketing”</p>
-<p>Use exact existing CRM names. Setting a list replaces the previous selection. Check the draft before confirming.</p></details><div id="draft"></div>
+<p>“List the fields on this form”<br>“Change first name to Maya and set city to Paris”<br>“Clear the birthday”<br>“Use the previous city”<br>“Undo that”</p><p>Undo and redo apply to unsaved new contacts. Use exact existing CRM names. Setting a list replaces the previous selection. Check the draft before confirming.</p></details><div id="draft"></div>
 <div class="actions"><button disabled id="review">Review</button><button disabled id="save">Confirm &amp; save</button><button disabled id="cancel">Cancel draft</button></div></footer>
 </aside>
 <section><div class="row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M5 6.5h2m2 0h2"/></svg><b>EspoCRM</b><output id="status">Connecting</output><button id="fullStop" disabled>Stop</button><button id="expand" aria-pressed="false">Expand ↗</button></div>
@@ -143,7 +146,7 @@ h1{grid-column:1;font-size:21px}#start{grid-column:2/4;grid-row:1;justify-self:e
 <div id="activity" aria-label="Browser activity"><small>Browser activity will appear here</small></div></section>
 </div>
 <p class="privacy">Your browser may send audio to its speech service. Messages may be processed by Groq or NVIDIA.</p></main>
-<script src="/voice.js?v=6"></script>
+<script src="/voice.js?v=7"></script>
 <script>
 const el = id => document.getElementById(id);
 el('fullStop').onclick=()=>el('stop').click();
@@ -189,7 +192,13 @@ el('typeInstead').onclick=()=>{enter();input.focus()};
 el('mic').addEventListener('click',enter);
 el('retry').onclick=()=>location.reload();
 const image = document.querySelector('img');
-const socket = new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/live');
+const liveUrl=(location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/live';
+let socket=new WebSocket(liveUrl), retries=0, connectedOnce=false;
+function send(command){
+  if(socket.readyState!==WebSocket.OPEN) return false;
+  socket.send(command);
+  return true;
+}
 let ticket=null, operation='create', hasDraft=false;
 function invalidate(){
   ticket=null;
@@ -197,20 +206,25 @@ function invalidate(){
 }
 const input=document.querySelector('input');
 const voice=window.setupVoice ? setupVoice({
-  send:command=>{if(socket.readyState===1) socket.send(command)},
+  send,
   currentTicket:()=>ticket, invalidate, input
 }) : {update(){el('voiceNote').textContent='Voice could not load. Reload the page or type a message.'},
       off(){},interrupt:invalidate,blocked:()=>false,playing:()=>false};
-input.oninput=()=>{if(voice.blocked()) socket.send('stop'); voice.interrupt()};
+input.oninput=()=>{if(voice.blocked()) send('stop'); voice.interrupt()};
+for(const id of ['undo','redo']) el(id).onclick=()=>{
+  if(input.value || socket.readyState!==1) return;
+  voice.interrupt();
+  el('undo').disabled=el('redo').disabled=true;
+  send('ask:'+id);
+};
 document.querySelector('form').onsubmit=e=>{
   e.preventDefault();
   invalidate();
   voice.interrupt();
-  socket.send('ask:'+input.value);
-  input.value='';
+  if(input.value.trim() && send('ask:'+input.value)) input.value='';
 };
 el('save').onclick=()=>{
-  if(ticket && !input.value) socket.send(({create:'save',update:'update',delete:'delete'}[operation])+':'+ticket);
+  if(ticket && !input.value) send(({create:'save',update:'update',delete:'delete'}[operation])+':'+ticket);
   invalidate();
 };
 el('starters').onclick=e=>{
@@ -221,16 +235,27 @@ el('starters').onclick=e=>{
   document.querySelector('form').requestSubmit();
 };
 let ended=false, last=Date.now(), previous;
-socket.onopen=()=>{
+function onOpen(){
+  last=Date.now();
+  el('connection').classList.remove('offline');
+  el('retry').hidden=true;
+  input.disabled=false;
+  el('audioMode').disabled=false;
+  document.querySelectorAll('#starters button').forEach(b=>b.disabled=false);
   el('connection').textContent='Connected';
   el('end').disabled=false;
   socket.send('frame');
 };
-socket.onmessage=({data})=>{
+function onMessage({data}){
   if(ended) return;
   last=Date.now();
   if(typeof data==='string'){
     const state=JSON.parse(data);
+    retries=0;
+    connectedOnce=true;
+    el('edits').hidden=!state.canUndo&&!state.canRedo;
+    el('undo').disabled=!state.canUndo||state.busy||state.locked||!!input.value;
+    el('redo').disabled=!state.canRedo||state.busy||state.locked||!!input.value;
     const {status,busy,locked,fields}=state;
     const transcript=JSON.stringify(state.history);
     const log=el('history');
@@ -328,7 +353,7 @@ for(const id of ['start','stop','end','review','cancel']) el(id).onclick=()=>{
   socket.send(id);
 };
 setInterval(()=>{if(Date.now()-last>8000) socket.close()},1000);
-socket.onclose=event=>{
+function onClose(event){
   voice.off();
   invalidate();
   input.disabled=true;
@@ -354,6 +379,24 @@ socket.onclose=event=>{
   el('retry').hidden=false;
   el('retry').disabled=false;
   el('retry').textContent=ended?'New session':'Reconnect';
+  // Rejoin the existing cookie-bound session only. Never replay a command.
+  if(!ended && connectedOnce && retries<3 && [1005,1006,1011,1012,1013].includes(event.code)){
+    el('connection').textContent='Reconnecting…';
+    el('empty').textContent='Restoring the session. Voice is paused.';
+    const delay=1000 * 2**retries++;
+    setTimeout(()=>{
+      if(ended || socket.readyState!==3) return;
+      last=Date.now();
+      socket=new WebSocket(liveUrl);
+      attachSocket();
+    },delay);
+  }
 };
+function attachSocket(){
+  socket.onopen=onOpen;
+  socket.onmessage=onMessage;
+  socket.onclose=onClose;
+}
+attachSocket();
 </script>
 </html>

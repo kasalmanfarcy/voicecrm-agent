@@ -3,6 +3,7 @@ import re
 from datetime import date
 from weakref import WeakKeyDictionary
 from playwright.async_api import expect, TimeoutError
+from app.browser.form_state import cleared
 from app.contact_fields import TEXT, LINK, LABELS, DetailError
 
 # Bind approvals to the linked IDs, including equal display names.
@@ -18,7 +19,7 @@ def relation(page,key):
 
 
 def display(key,value):
-    return date.fromisoformat(value).strftime("%m/%d/%Y") if key=="birthday" else value
+    return date.fromisoformat(value).strftime("%m/%d/%Y") if key=="birthday" and value else value
 
 
 def normalize(text):
@@ -84,24 +85,28 @@ async def apply(page,draft):
     _snapshots.pop(page,None)
     for key in TEXT:
         value=getattr(draft,key)
-        if not value:
+        if not value and not cleared(page,key):
             continue
         node=text_input(page,key)
         target=display(key,value)
         if await node.input_value(timeout=5000)!=target:
             if key=="birthday":
                 await node.fill("")
-                await node.press_sequentially(target)
+                if target:
+                    await node.press_sequentially(target)
             else:
                 await node.fill(target)
             await node.blur()
     for key in LINK:
         value=getattr(draft,key)
-        if not value:
+        if not value and not cleared(page,key):
             continue
-        wanted=(value,) if key=="assigned" else value
+        wanted=(value,) if key=="assigned" and value else value
         names={normalize(item) for item in wanted}
         current=await selected(page,key)
+        if key=="assigned" and not value and current:
+            await relation(page,key).locator('[data-action=clearLink]').click(timeout=4000)
+            await expect(relation(page,key).locator('input[data-name=assignedUserId]')).to_have_value("",timeout=4000)
         if key!="assigned":
             for old,uid in current:
                 if old not in names:
@@ -119,14 +124,14 @@ async def apply(page,draft):
 async def check(page,draft,remember=False):
     for key in TEXT:
         value=getattr(draft,key)
-        if value and await text_input(page,key).input_value(timeout=4000)!=display(key,value):
+        if (value or cleared(page,key)) and await text_input(page,key).input_value(timeout=4000)!=display(key,value):
             raise DetailError(f"The {LABELS[key]} field doesn’t match. Please correct it.")
     ids={}
     for key in LINK:
         value=getattr(draft,key)
-        if not value:
+        if not value and not cleared(page,key):
             continue
-        wanted=(value,) if key=="assigned" else value
+        wanted=(value,) if key=="assigned" and value else value
         current=await selected(page,key)
         if sorted(normalize(n) for n in wanted)!=sorted(n for n,_ in current):
             raise DetailError(f"The {LABELS[key]} selection changed. Please check it.")

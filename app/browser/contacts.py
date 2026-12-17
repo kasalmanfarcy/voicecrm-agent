@@ -4,7 +4,7 @@ from secrets import token_hex
 from urllib.parse import urlsplit
 
 from playwright.async_api import Page, expect
-from app.browser import details
+from app.browser import details, form_state
 from app.contact_fields import DetailError, LABELS
 
 DEMO = "https://demo.us.espocrm.com/"
@@ -83,11 +83,12 @@ async def check_form(page, draft, record=None):
             raise DraftChanged("Record changed")
     else:
         require_route(page.url, "Contact/create")
-    values = [await field.input_value() for field in inputs(page, bool(draft.phone))]
+    values = [await field.input_value() for field in inputs(page, bool(draft.phone) or form_state.cleared(page,"phone"))]
     if draft.phone and re.sub(r"\D", "", values[-1]) == re.sub(r"\D", "", draft.phone):
         values[-1] = draft.phone
     actual = Contact(*values)
     try:
+        await form_state.validate_form(page, draft)
         await details.check(page,draft)
     except DetailError as exc:
         raise DraftChanged(str(exc)) from exc
@@ -101,7 +102,8 @@ async def fill(page, draft, record=None):
             raise DraftChanged("Record changed")
     else:
         require_route(page.url, "Contact/create")
-    fields = inputs(page, bool(draft.phone))
+    await form_state.validate_form(page, draft, before=True)
+    fields = inputs(page, bool(draft.phone) or form_state.cleared(page,"phone"))
     for field, value in zip(fields, (draft.first, draft.last, draft.email, draft.phone)[:len(fields)], strict=True):
         if draft.phone and field is fields[-1]:
             await field.fill("")
